@@ -1,0 +1,450 @@
+l DuckBoards = {}
+local Nodes = {}
+if Require then
+local Control = require(LocalPlayer.PlayerScripts.PlayerModule):GetControls().GetMoveVector
+end
+MinesFloor:AddToggle('AutoMinecart',{
+Text = "Auto Minecart",
+Risky = true,
+Default = false,
+Callback = function(Value)
+if Value then
+for _, v in workspace.CurrentRooms:GetDescendants() do
+if v.Name == "DuckBoard" then
+table.insert(DuckBoards, v)
+end
+if string.find(v.Name, "MinecartNode") then
+table.insert(Nodes, v)
+end
+end
+else
+require(LocalPlayer.PlayerScripts.PlayerModule):GetControls().GetMoveVector = Control
+table.clear(Nodes)
+table.clear(DuckBoards)
+end
+end
+})
+local Anchors = {}
+MinesFloor:AddToggle('AutoAnchorSolver',{
+Text = "Auto Anchor Solver",
+Default = false,
+Callback = function(Value)
+if Value then
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if v.Name == "MinesAnchor" then
+table.insert(Anchors,v)
+end
+end
+end
+end
+})
+MinesFloor:AddToggle('AntiSeekFlood',{
+Text = "Anti Seek Flood",
+Default = false,
+Callback = function(Value)
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if v.Name == "SeekFloodline" then
+v.CanCollide = Value
+end
+end
+end
+})
+RoomsFloor:AddToggle('AutoRooms',{
+Text = "Auto A-1000",
+Default = false,
+Callback = function(Value)
+if not Value then
+PathFolder:ClearAllChildren()
+if LocalPlayer.Character then
+LocalPlayer.Character.Collision.Size = Vector3.new(5.5,3,3)
+LocalPlayer.Character.Humanoid:MoveTo(LocalPlayer.Character.HumanoidRootPart.Position)
+PathActive = false
+end
+end
+end
+})
+if (getrawmetatable or debug.getmetatable) and (setreadonly or make_writeable) and newcclosure then
+local getmt = getrawmetatable or debug.getmetatable
+local setro = setreadonly or (make_writeable and function(t, b) if b then make_writeable(t) else make_readonly(t) end end)
+local mt = getmt(game)
+local oldIndex = mt.__index
+setro(mt, false)
+mt.__index = newcclosure(function(t, k)
+if not checkcaller() and k == "MoveDirection" and t:IsA("Humanoid") then
+local char = LocalPlayer.Character
+if char and Toggles.AutoRooms.Value and not char:GetAttribute("Hiding") then
+return Vector3.new(0, 0, 1)
+end
+end
+return oldIndex(t, k)
+end)
+setro(mt, true)
+end
+RoomsFloor:AddToggle('IgnoreA60',{
+Text = "Ignore A-60",
+})
+ESPSettings:AddToggle('ShowDistance',{
+Text = "Show ESP Distance",
+Default = true,
+Callback = function(Value)
+ESPLibrary:SetShowDistance(Value)
+end
+})
+ESPSettings:AddToggle('ShowTracers',{
+Text = "Show ESP Tracers",
+Default = false,
+Callback = function(Value)
+ESPLibrary:SetTracers(Value)
+end
+})
+ESPSettings:AddToggle('ShowRainbow',{
+Text = "Show ESP Rainbow",
+Default = false,
+Callback = function(Value)
+ESPLibrary:SetRainbow(Value)
+end
+})
+ESPSettings:AddDropdown("SetESPMode", {
+Text = "Set ESP Mode",
+Values = {"Highlight/Text", "Text", "Highlight"},
+Default = 1,
+Multi = false,
+Callback = function(Value)
+ESPLibrary:SetESPMode(Value)
+end
+})
+ESPSettings:AddDropdown("SetFont", {
+Text = "Set Font",
+Values = {
+"Legacy", "Arial", "ArialBold", "SourceSans", "SourceSansBold",
+"SourceSansLight", "SourceSansItalic", "Bodoni", "Garamond",
+"Cartoon", "Code", "Highway", "SciFi", "Arcade", "Fantasy",
+"Antique", "Gotham", "GothamMedium", "GothamBold", "GothamBlack",
+"AmaticSC", "Bangers", "Creepster", "DenkOne", "FredokaOne",
+"IndieFlower", "LuckiestGuy", "Michroma", "Nunito", "Oswald",
+"PatrickHand", "PermanentMarker", "Roboto", "RobotoCondensed",
+"RobotoMono", "Sarpanch", "SpecialElite", "TitilliumWeb", "Ubuntu"
+},
+Default = "Legacy",
+Multi = false,
+Callback = function(Value)
+ESPLibrary:SetFont(Value)
+end
+})
+task.spawn(function()
+task.wait(0.1)
+ESPLibrary:SetTracers(false)
+ESPLibrary:SetFont("Legacy")
+end)
+PlayerBox:AddSlider("MovementSpeed", {
+Text = "Movement Speed",
+Default = 15,
+Min = 15,
+Max = 21,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Walking Speed",
+})
+PlayerBox:AddToggle('EnableMovementSpeed',{
+Text = "Enable Movement Speed",
+Default = false,
+Callback = function(Value)
+if not Value then
+LocalPlayer.Character.Humanoid.WalkSpeed = 15
+end
+end
+})
+PlayerBox:AddSlider("ClimbingSpeed", {
+Text = "Climbing Speed",
+Default = 15,
+Min = 15,
+Max = 30,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Climbing Speed",
+})
+PlayerBox:AddToggle('EnableClimbingSpeed',{
+Text = "Enable Climbing Speed",
+Default = false,
+Callback = function(Value)
+if not Value then
+LocalPlayer.Character.Humanoid.WalkSpeed = 15
+end
+end
+})
+PlayerBox:AddDivider()
+local OldAccel
+PlayerBox:AddToggle('NoAcc',{
+Text = "No Slipping",
+Default = false,
+Callback = function(Value)
+if Value then
+OldAccel = LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties
+else
+if OldAccel then
+LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties = OldAccel
+OldAccel = nil
+end
+end
+end
+})
+PlayerBox:AddToggle('NoClip',{
+Text = "No Clip",
+Default = false,
+Tooltip = "You Can Move Through Wall",
+Callback = function(Value)
+if not Value then
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if not v.Name == "CollisionClone" then
+if v:IsA("BasePart") then
+v.CanCollide  = true
+end
+end
+end
+end
+end
+}):AddKeyPicker("NoclipKeybind", {
+Default = "N", 	SyncToggleState = true,
+Mode ="Toggle" , 
+Text = "No Clip", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+PlayerBox:AddToggle('Flight',{
+Text = "Flight",
+Default = false,
+Callback = function(Value)
+if not Value then
+if LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity") then
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity"):Destroy()
+end
+end
+end
+}):AddKeyPicker("FlightKeybind", {
+Default = "F", 	SyncToggleState = true,
+Mode ="Toggle" , 
+Text = "Flight", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+PlayerBox:AddSlider("FlightSpeed", {
+Text = "Flight Speed",
+Default = 15,
+Min = 15,
+Max = 21,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Flight Speed",
+})
+PlayerBox:AddToggle('EnableJump',{
+Text = "Enable Jumping",
+Default = false,
+Tooltip = "You Can Move Jump",
+Callback = function(Value)
+if not Value then
+LocalPlayer.Character:SetAttribute("CanJump",false)
+end
+end
+})
+PlayerBox:AddToggle('InstaInteract',{
+Text = "Instant Interact",
+Default = false,
+Tooltip = "Interactions are Instantly",
+Callback = function(Value)
+if Value then
+for _, v in ipairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Duration",v.HoldDuration)
+v.HoldDuration = 0
+end
+end
+else
+for _, v in ipairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.HoldDuration = v:GetAttribute("Duration") or 0
+end
+end
+end
+end
+})
+PlayerBox:AddToggle('InfJump',{
+Text = "Infinite Jump",
+Default = false
+})
+if UserInputService.KeyboardEnabled then
+local d = false
+table.insert(Connections, UserInputService.JumpRequest:Connect(function()
+if Toggles.InfJump.Value and not d and LocalPlayer.Character then
+d = true
+LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping, true)
+task.wait(0.1)
+d = false
+end
+end))
+elseif UserInputService.TouchEnabled then
+table.insert(Connections, LocalPlayer.CharacterAdded:Connect(function()
+task.wait(1)
+if LocalPlayer.PlayerGui.MainUI.MainFrame.MobileButtons:FindFirstChild("JumpButton") then
+table.insert(Connections, LocalPlayer.PlayerGui.MainUI.MainFrame.MobileButtons.JumpButton.MouseButton1Click:Connect(function()
+if Toggles.InfJump.Value and LocalPlayer.Character then
+LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping, true)
+end
+end))
+end
+end))
+if LocalPlayer.PlayerGui.MainUI.MainFrame.MobileButtons:FindFirstChild("JumpButton") then
+table.insert(Connections, LocalPlayer.PlayerGui.MainUI.MainFrame.MobileButtons.JumpButton.MouseButton1Click:Connect(function()
+if Toggles.InfJump.Value and LocalPlayer.Character then
+LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping, true)
+end
+end))
+end
+end
+PlayerBox:AddToggle('Godmode',{
+Text = "Godmode",
+Default = false,
+Tooltip = "Can Lagback you or not work",
+Risky  = true,
+Callback = function(Value)
+if Value and RemotesFolder.Name ~= "RemotesFolder" then
+LocalPlayer.Character.Collision.Position -= Vector3.new(0, 4, 0)
+end
+if Value and RemotesFolder.Name == "RemotesFolder" then
+LocalPlayer.Character:PivotTo(LocalPlayer.Character.CollisionPart.CFrame * CFrame.new(0, -2,0))
+end
+if not Value and RemotesFolder.Name == "RemotesFolder" then
+LocalPlayer.Character.Humanoid.HipHeight = 2.4
+LocalPlayer.Character.Collision.Size = Vector3.new(5.5, 3, 3)
+LocalPlayer.Character.LowerTorso.Root.C1 = CFrame.new(Vector3.new(0, 0, 0))
+LocalPlayer.Character.Collision.CollisionCrouch.Size = Vector3.new(5.5, 3, 3)
+LocalPlayer.Character:PivotTo(LocalPlayer.Character.CollisionPart.CFrame * CFrame.new(0, 2,0))
+end
+if not Value and RemotesFolder.Name ~= "RemotesFolder" then
+LocalPlayer.Character.Collision.Position = LocalPlayer.Character.HumanoidRootPart.Position
+end
+end
+}):AddKeyPicker("GodmodeKeybind", {
+Default = "G", 	SyncToggleState = true,
+Mode ="Toggle" , 
+Text = "Godmode", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+local PromptIgnore = {
+HidePrompt = true,
+ClimbPrompt = true,
+PropPrompt = true,
+InteractPrompt = true,
+RiftPrompt = true,
+StarRiftPrompt = true,
+NoHidingLilBro = true,
+AnimatePrompt = true,
+RevivePrompt = true,
+}
+Interactions = {}
+AutoBox:AddToggle("AutoInteract",{
+Text = "Auto Interact",
+Default = false,
+Tooltip = "Automatically Interacts with things when near",
+Callback = function(Value)
+if Value then
+for _, v in ipairs(workspace.CurrentRooms:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+if not (PromptIgnore[v.Name] or  v.Parent.Name == "Padlock" or  v.Parent:GetAttribute("JeffShop")) or v.Parent.Name == "RetroWardrobe" or v.Parent.Name == "KeyObtainFake" then
+table.insert(Interactions, v)
+end
+end
+end
+else
+table.clear(Interactions)
+end
+end
+}):AddKeyPicker("AutoInteractKeybind", {
+Default = "R", 	SyncToggleState = true,
+Mode = Library.IsMobile and "Toggle"  or "Hold", 
+Text = "Auto Interact", 	NoUI = false, 
+Callback = function(Value)
+print("[cb] Keybind clicked!", Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+HidingPlaces = {
+["Wardrobe"] = "Closet",
+["Rooms_Locker"] = "Locker",
+["Rooms_Locker_Fridge"] = "Fridge",
+["Locker_Large"] = "Locker",
+["Backdoor_Wardrobe"] = "Closet",
+["Bed"] = "Bed",
+["Double_Bed"]  = "Double Bed",
+["Toolshed"] = "Closet",
+["RetroWardrobe"] = "Closet",
+["CircularVent"] = "Vent",
+["Bed"] = "Bed",
+["Double_Bed"] = "Double_Bed",
+}
+Closets = {}
+AutoBox:AddSlider("AutoInteractDelay", {
+Text = "Auto Interact Delay",
+Default = 0.05,
+Min = 0,
+Max = 0.2,
+Rounding = 2,
+Compact = false,
+Callback = function(Value)
+end,
+})
+AutoBox:AddSlider("AutoInteractreach", {
+Text = "Auto Interact Range",
+Default = 12,
+Min = 7,
+Max = 12,
+Rounding = 2,
+Compact = false,
+Callback = function(Value)
+end,
+})
+AutoBox:AddDivider()
+AutoBox:AddToggle('AutoLibraryCode',{
+Text = "Auto Library Code",
+Default = false,
+})
+AutoBox:AddToggle('BruteForceLibCode',{
+Text = "Bruteforce Library Code",
+Default = false,
+})
+AutoBox:AddToggle('AutoHeartbeat',{
+Text = "Auto Heartbeat Minigame",
+Default = false
+})
+local function Breaker(part)
+local label = part:WaitForChild("SurfaceGui"):WaitForChild("Frame"):WaitForChild("Code")
+local function run()
+task.wait(0.05)
+if not Toggles.AutoBreaker.Value then return end
+local target = tonumber(label.Text)
+if target then
+for _, v in part:GetChildren() do
+if v.Name == "BreakerSwitch" and v:GetAttribute("ID") == target then
+local trans = part:WaitForChild("SurfaceGui"):WaitForChild("Frame"):WaitForChild("Code"):WaitForChild("Frame").BackgroundTransparency
+local pc = v:FindFirstChild("PrismaticConstraint")
+local light = v:FindFirstChild("Light")
+local sound = v:FindFirstChild("Sound")
+if trans == 0 then
+if v:GetAttribute("Enabled") then return end
+v:SetAttribute("Enabled", true)
+if pc then pc.TargetPosition = -0.2 end
+if light then
+light.Material = E
