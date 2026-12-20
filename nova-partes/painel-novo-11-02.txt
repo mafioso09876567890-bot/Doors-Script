@@ -1,0 +1,164 @@
+()
+Notify("Hello World",2)
+end)
+MenuGroup:AddDropdown("Library", {
+Values = { "Obsidian", "Linoria" },
+Default = getgenv().ScriptLibrary,
+Text = "Library",
+Callback = function(Value)
+getgenv().ScriptLibrary = tostring(Value)
+Notify('Please Unload Script and Execute Again to Take Effect',4)
+end,
+})
+MenuGroup:AddDropdown("RenderESPSpeed", {
+Values = { "10", "30", "60", "90", "120","144", "240"},
+Default = Library.IsMobile and 2 or 6,
+Text = "ESP Rendering Speed",
+Callback = function(Value)
+ESPLibrary:SetRenderingSpeed(Value)
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddDropdown("DPIDropdown", {
+Values = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
+Default = "100%",
+Text = "DPI Scale",
+Callback = function(Value)
+Value = Value:gsub("%%", "")
+local DPI = tonumber(Value)
+Library:SetDPIScale(DPI)
+end,
+})
+UtilityBox:AddButton({
+Text = "Unload Hub",
+Func = function()
+LocalPlayer:SetAttribute("NovaLoaded", nil)
+if MonsterAlert then MonsterAlert:Destroy(); MonsterAlert = nil end
+for _, con in pairs(Connections) do con:Disconnect() end
+if ESPHooks and ESPHooks.ClearAll then
+ESPHooks.ClearAll()
+end
+local Dread = LocalPlayer:FindFirstChild("Dread",true) or LocalPlayer:FindFirstChild("_Dread",true)
+if Dread then
+Dread.Name = "Dread"
+end
+local Dread = ClientModules.EntityModules:FindFirstChild("Shade",true) or ClientModules.EntityModules:FindFirstChild("_Shade",true)
+if Dread then
+Dread.Name = "Shade"
+end
+FakeA90:Destroy()
+FakeScreech:Destroy()
+if ReplicatedStorage:FindFirstChild("Screech") then
+ReplicatedStorage:FindFirstChild("Screech").Parent = RemotesFolder
+end
+local getcons = getconnections or get_signal_cons or get_relative_connections
+if getcons then
+for _, con in pairs(getcons(LocalPlayer.Idled)) do
+if con.Enable then
+con:Enable()
+end
+end
+end
+local fcPart = workspace:FindFirstChild("FreecamPart")
+if fcPart then
+fcPart:Destroy()
+local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+if root then root.Anchored = false end
+LocalPlayer.CameraMinZoomDistance = LocalPlayer:GetAttribute("fc_om") or 0.5
+LocalPlayer.CameraMaxZoomDistance = LocalPlayer:GetAttribute("fc_ox") or 128
+end
+if ReplicatedStorage:FindFirstChild("A90") then
+ReplicatedStorage:FindFirstChild("A90").Parent = RemotesFolder
+end
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("BasePart") then
+v.CanTouch = true
+end
+if v.Name == "BridgeBarrier" then
+v:Destroy()
+end
+end
+if LocalPlayer.Character then
+LocalPlayer.Character.Humanoid.WalkSpeed = 16
+LocalPlayer.Character:SetAttribute("CanJump",false)
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if not (v.Name == "CollisionClone") and v:IsA("BasePart") then
+v.CanCollide  = true
+end
+end
+if OldAccel then
+LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties = OldAccel
+OldAccel = nil
+end
+end
+for _, v in ipairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.HoldDuration = v:GetAttribute("Duration") or
+v.HoldDuration
+end
+end
+if OldFogEnd then
+Lighting.FogEnd = OldFogEnd
+OldFogEnd = nil
+end
+for _, v in pairs(Lighting:GetChildren()) do
+if v:IsA("Atmosphere") then
+v.Density = 0.94
+end
+end
+if LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani") then
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani"):Destroy()
+end
+Lighting.Ambient = Color3.fromRGB(0, 0, 0)
+Lighting.GlobalShadows = true
+for _, v in pairs(workspace.CurrentRooms:GetChildren()) do
+v:SetAttribute("Ambient", v:GetAttribute("OldAmbient") and v:GetAttribute("OldAmbient") or Color3.new(0, 0, 0))
+end
+FakeScreech:Destroy()
+FakeA90:Destroy()
+task.wait()
+if RemotesFolder:FindFirstChild("A90_") then
+RemotesFolder:FindFirstChild("A90_").Name = "A90"
+end
+if RemotesFolder:FindFirstChild("Screech_") then
+local Cutscene = RemoteListener:FindFirstChild("Cutscenes") or RemoteListener:FindFirstChild("Cutscenes_")
+Cutscene.Name = "Cutscenes"
+RemotesFolder:FindFirstChild("Screech_").Name = "Screech"
+end
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.MaxActivationDistance = v:GetAttribute("Range") or v.MaxActivationDistance
+end
+if v.Name == "SeekFloodline" then
+v.CanCollide = false
+end
+end
+for _, Prompt in pairs(workspace.CurrentRooms:GetDescendants()) do
+if Prompt:IsA("ProximityPrompt") and Prompt:GetAttribute("InfItems") then
+RestorePrompt(Prompt)
+end
+end
+for _, v in workspace.CurrentRooms:GetDescendants() do
+if v:IsA("BasePart") then
+if v:GetAttribute("Mat") then
+v.Material = v:GetAttribute("Mat") or "Plastic"
+end
+end
+end
+if CollisionClone then
+CollisionClone:Destroy()
+CollisionClone = nil
+end
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.RequiresLineOfSight = v:GetAttribute("Clip") or true
+end
+end
+if PathFolder then
+PathFolder:Destroy()
+end
+if LocalPlayer.Character then
+LocalPlayer.Character.Humanoid:MoveTo(LocalPlayer.Character.HumanoidRootPart.Position)
+LocalPlayer.Character.LowerTorso.Root.C1 = CFrame.new(Vector3.new(0, 0, 0))
+end
+if LocalPlayer.Character.Humanoid

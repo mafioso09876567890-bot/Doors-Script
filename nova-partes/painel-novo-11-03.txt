@@ -1,0 +1,56 @@
+RootPart:FindFirstChild("FlightVelocity") then
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity"):Destroy()
+end
+if RemotesFolder:FindFirstChild("Crouch") then
+RemotesFolder.Crouch:FireServer(false)
+end
+if LocalPlayer.Character then
+LocalPlayer.Character.Collision.Position = LocalPlayer.Character.HumanoidRootPart.Position
+LocalPlayer.Character.Humanoid.HipHeight =2.4
+if RemotesFolder.Name ~= "RemotesFolder" then
+LocalPlayer.Character.Collision.Position = LocalPlayer.Character.HumanoidRootPart.Position
+end
+end
+if GodmodeFolder then Folder:Destroy()
+end
+if LocalPlayer.Character then
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if v.Name ~= "CollisionClone"  and v.Name ~= "Collision" and v.Name ~= "HumanoidRootPart" and v.Name ~= "CollisionPart" then
+if v:IsA("BasePart") then
+v.Transparency = 0
+end
+end
+end
+end
+if  ReplicatedStorage:FindFirstChild("LiveModifiers") and ReplicatedStorage:FindFirstChild("LiveModifiers"):FindFirstChild("Jammin") then
+local Jam = LocalPlayer.PlayerGui.MainUI.Initiator:FindFirstChild("Main_Game").Health.Jam
+Jam.Playing = true
+local Jamming = game:GetService("SoundService").Main.Jamming
+Jamming.Enabled =  true
+end
+if Library.KeybindFrame then
+local pos = Library.KeybindFrame.Position
+getgenv().NovaHub_KeybindPos = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+end
+Library:Unload()
+ESPLibrary:Unload()
+ShouldStop = true
+end
+})
+end)
+if ThemeManager then
+ThemeManager:SetLibrary(Library)
+ThemeManager:SetFolder("NovaHub")
+end
+if SaveManager then
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+SaveManager:SetIgnoreIndexes({'MenuKeybind'})
+SaveManager:SetFolder("NovaHub/DOORSLOBBY")
+SaveManager:BuildConfigSection(Tabs['Settings'])
+end
+if ThemeManager then
+ThemeManager:ApplyToTab(Tabs['Settings'])
+end
+Notify("Successfully Loaded for Game |  DOORS ",4)
+end
