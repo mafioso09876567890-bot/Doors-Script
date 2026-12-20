@@ -1,0 +1,182 @@
+Time, function()
+                    ButtonWrap:SetDisabled(false)
+
+                    if ProgressBar then
+                        TweenService:Create(ProgressBar, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                            BackgroundTransparency = 1
+                        }):Play()
+                    end
+                end)
+            end
+
+            FooterButtonsList[ButtonIdx] = ButtonWrap
+        end
+
+        if Info.FooterButtons then
+            for BIdx, BInfo in pairs(Info.FooterButtons) do
+                if type(BIdx) == "number" and BInfo.Id then BIdx = BInfo.Id end
+                Dialog:AddFooterButton(BIdx, BInfo)
+            end
+        end
+
+        setmetatable(Dialog, BaseGroupbox)
+
+        Library.Dialogues[Idx] = Dialog
+        Library.ActiveDialog = Dialog
+
+        Dialog:Resize()
+
+        return Dialog
+    end
+
+    function Window:AddTab(Name)
+        local Tab = {
+            Groupboxes = {};
+            Tabboxes = {};
+            DependencyGroupboxes = {};
+            WarningBox = {
+                Bottom = false,
+                IsNormal = false,
+                LockSize = false,
+                Visible = false,
+                Title = "WARNING",
+                Text = ""
+            };
+            OriginalName = Name; 
+            Name = Name;
+            TableType = "Tab";
+        }
+
+        local TabButton = Library:Create("Frame", {
+            BackgroundColor3 = Library.BackgroundColor;
+            BorderColor3 = Library.OutlineColor;
+            Size = UDim2.new(1, -8, 0, 30);
+            ZIndex = 1;
+            Parent = TabArea;
+        })
+
+        Library:AddToRegistry(TabButton, {
+            BackgroundColor3 = "BackgroundColor";
+            BorderColor3 = "OutlineColor";
+        })
+
+        local TabButtonLabel = Library:CreateLabel({
+            Position = UDim2.new(0, 2, 0, 0);
+            Size = UDim2.new(1, -4, 1, -1);
+            Text = Tab.Name;
+            TextSize = 13;
+            TextWrapped = true;
+            ZIndex = 1;
+            Parent = TabButton;
+        })
+
+        Library:Create("UICorner", {
+            CornerRadius = UDim.new(0, 6);
+            Parent = TabButton;
+        })
+
+        local Blocker = Library:Create("Frame", {
+            BackgroundColor3 = Library.AccentColor;
+            BorderSizePixel = 0;
+            Position = UDim2.new(1, -2, 0, 0);
+            Size = UDim2.new(0, 2, 1, 0);
+            BackgroundTransparency = 1;
+            ZIndex = 3;
+            Parent = TabButton;
+        })
+
+        Library:AddToRegistry(Blocker, {
+            BackgroundColor3 = "AccentColor";
+        })
+
+        local TabFrame = Library:Create("Frame", {
+            Name = "TabFrame",
+            BackgroundTransparency = 1;
+            Position = UDim2.new(0, 0, 0, 0);
+            Size = UDim2.new(1, 0, 1, 0);
+            Visible = false;
+            ZIndex = 2;
+            Parent = TabContainer;
+        })
+
+        local TopBarLabelStroke
+        local TopBarHighlight
+        local TopBar, TopBarInner, TopBarLabel, TopBarTextLabel, TopBarScrollingFrame
+do
+            TopBar = Library:Create("Frame", {
+                BackgroundColor3 = Library.BackgroundColor;
+                BorderColor3 = Color3.fromRGB(248, 51, 51);
+                BorderMode = Enum.BorderMode.Inset;
+                Position = UDim2.new(0, 7, 0, 7);
+                Size = UDim2.new(1, -13, 0, 0);
+                ZIndex = 2;
+                Parent = TabFrame;
+                Visible = false;
+            })
+
+            TopBarInner = Library:Create("Frame", {
+                BackgroundColor3 = Color3.fromRGB(117, 22, 17);
+                BorderColor3 = Color3.new();
+                -- BorderMode = Enum.BorderMode.Inset;
+                Size = UDim2.new(1, -2, 1, -2);
+                Position = UDim2.new(0, 1, 0, 1);
+                ZIndex = 4;
+                Parent = TopBar;
+            })
+
+            TopBarHighlight = Library:Create("Frame", {
+                BackgroundColor3 = Color3.fromRGB(255, 75, 75);
+                BorderSizePixel = 0;
+                Size = UDim2.new(1, 0, 0, 2);
+                ZIndex = 5;
+                Parent = TopBarInner;
+            })
+
+            TopBarScrollingFrame = Library:Create("ScrollingFrame", {
+                BackgroundTransparency = 1;
+                BorderSizePixel = 0;
+                Size = UDim2.new(1, -8, 1, 0);
+                CanvasSize = UDim2.new(0, 0, 0, 0);
+                AutomaticCanvasSize = Enum.AutomaticSize.Y;
+                ScrollBarThickness = 3;
+                ZIndex = 5;
+                Parent = TopBarInner;
+            })
+
+            TopBarLabel = Library:Create("TextLabel", {
+                BackgroundTransparency = 1;
+                Font = Library.Font;
+                TextStrokeTransparency = 0;
+                RichText = true;
+
+                Size = UDim2.new(1, 0, 0, 18);
+                Position = UDim2.new(0, 4, 0, 2);
+                TextSize = 14;
+                Text = "Text";
+                TextXAlignment = Enum.TextXAlignment.Left;
+                TextColor3 = Color3.fromRGB(255, 55, 55);
+                ZIndex = 5;
+                Parent = TopBarScrollingFrame;
+            })
+
+            TopBarLabelStroke = Library:ApplyTextStroke(TopBarLabel)
+            TopBarLabelStroke.Color = Color3.fromRGB(174, 3, 3)
+
+            TopBarTextLabel = Library:CreateLabel({
+                RichText = true;
+                Position = UDim2.new(0, 4, 0, 20);
+                Size = UDim2.new(1, 0, 0, 14);
+                TextSize = 14;
+                Text = "Text";
+                TextWrapped = true,
+                TextXAlignment = Enum.TextXAlignment.Left;
+                TextYAlignment = Enum.TextYAlignment.Top;
+                ZIndex = 5;
+                Parent = TopBarScrollingFrame;
+            })
+            
+            Library:Create("Frame", {
+                BackgroundTransparency = 1;
+                Size = UDim2.new(1, 0, 0, 5);
+                Visible = true;
+                ZIndex 
