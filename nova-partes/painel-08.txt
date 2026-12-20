@@ -1,0 +1,356 @@
+ v in ipairs(workspace.Drops:GetChildren()) do
+if v.Name == Name then
+local d = GetDistanceToPlayer(v:GetPivot().Position)
+if d < ClosestDist then
+ClosestDist = d
+Drop = v
+end
+end
+end
+end
+until Drop or not Char:FindFirstChild(Name) or (tick() - StartTime) > 2.5
+local firePromptFunc = Firepp or fireproximityprompt
+if Name == "Shears" then
+if firePromptFunc then firePromptFunc(Prompt) end
+if Drop then
+local DropPrompt = Drop:FindFirstChildWhichIsA("ProximityPrompt", true)
+if DropPrompt and firePromptFunc then firePromptFunc(DropPrompt) end
+end
+else
+if Drop then
+local DropPrompt = Drop:FindFirstChildWhichIsA("ProximityPrompt", true)
+if DropPrompt and firePromptFunc then firePromptFunc(DropPrompt) end
+end
+if firePromptFunc then firePromptFunc(Prompt) end
+end
+RestorePrompt(Prompt)
+end)
+else
+RestorePrompt(Prompt)
+end
+end)
+end
+else
+if Prompt:GetAttribute("InfItems") then
+RestorePrompt(Prompt)
+end
+end
+end
+BypassBox:AddToggle('InfItems',{
+Text = "Infinite Items",
+BypassBox:AddLabel("If Infinite Items doesn't work with Auto-Interact (R), it will work with the default game bind (E). Just keep tapping it",true),
+Callback = function(Value)
+if Value then
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if IsInfItemTarget(v) then
+table.insert(Stored, v)
+end
+end
+else
+for _, Prompt in pairs(workspace.CurrentRooms:GetDescendants()) do
+if Prompt:IsA("ProximityPrompt") and Prompt:GetAttribute("InfItems") then
+RestorePrompt(Prompt)
+end
+end
+table.clear(Stored)
+end
+end
+})
+local InfParams = RaycastParams.new()
+InfParams.FilterType = Enum.RaycastFilterType.Exclude
+local AutoInteract = 0
+local AutoLibrary = 0
+local AutoAnchorSolver  = 0
+local NotifyCode = 0
+local InfItemsDelay = 0
+local PlayerESP = 0
+local DoorReach = 0
+table.insert(Connections,RunService.RenderStepped:Connect(function(dt)
+AutoInteract += dt
+NotifyCode += dt
+AutoAnchorSolver += dt
+InfItemsDelay += dt
+PlayerESP += dt
+AutoLibrary += dt
+DoorReach += dt
+if not LocalPlayer:GetAttribute("Alive") then
+if Toggles.InfRevive.Value then
+RemotesFolder.Revive:FireServer()
+end
+if CollisionClone then
+CollisionClone = nil
+end
+return
+end
+if Camera ~= workspace.CurrentCamera then
+Camera = workspace.CurrentCamera
+end
+if not LocalPlayer.Character:GetAttribute("Climbing") and Toggles.EnableMovementSpeed.Value then
+if LocalPlayer.Character.Humanoid.WalkSpeed ~= Options.MovementSpeed.Value then
+LocalPlayer.Character.Humanoid.WalkSpeed = Options.MovementSpeed.Value
+end
+elseif LocalPlayer.Character:GetAttribute("Climbing") and Toggles.EnableClimbingSpeed.Value then
+if LocalPlayer.Character.Humanoid.WalkSpeed ~= Options.ClimbingSpeed.Value then
+LocalPlayer.Character.Humanoid.WalkSpeed = Options.ClimbingSpeed.Value
+end
+end
+if Toggles.ThirdPerson.Value then
+Camera.CFrame = Camera.CFrame * CFrame.new(Options.X.Value, Options.Y.Value, Options.Z.Value)
+end
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if v:IsA("BasePart") and (v.Name == "Head" or v.Name == "FakeHead") then
+v.Transparency = Toggles.ThirdPerson.Value and 0 or 1
+v.LocalTransparencyModifier = Toggles.ThirdPerson.Value and 0 or 1
+end
+if v:IsA("Accessory") then
+local handle = v:FindFirstChild("Handle")
+if handle then
+handle.Transparency = Toggles.ThirdPerson.Value and 0 or 1
+handle.LocalTransparencyModifier = Toggles.ThirdPerson.Value and 0 or 1
+end
+end
+end
+Camera.FieldOfView = Options.FOV.Value
+if Toggles.Freecam.Value then
+local char = LocalPlayer.Character
+local hum = char and char:FindFirstChild("Humanoid")
+local root = char and char:FindFirstChild("HumanoidRootPart")
+if root and not root.Anchored then root.Anchored = true end
+if not workspace:FindFirstChild("FreecamPart") then
+local part = Instance.new("Part")
+part.Name = "FreecamPart"
+part.Size = Vector3.new(0.01, 0.01, 0.01)
+part.Transparency = 1
+part.CanCollide = false
+part.Anchored = true
+part.CFrame = Camera.CFrame
+part.Parent = workspace
+LocalPlayer:SetAttribute("fc_om", LocalPlayer.CameraMinZoomDistance)
+LocalPlayer:SetAttribute("fc_ox", LocalPlayer.CameraMaxZoomDistance)
+LocalPlayer.CameraMinZoomDistance = 0
+LocalPlayer.CameraMaxZoomDistance = 0
+local rx, ry, rz = Camera.CFrame:ToOrientation()
+LocalPlayer:SetAttribute("fc_p", math.deg(rx))
+LocalPlayer:SetAttribute("fc_y", math.deg(ry))
+end
+local fcPart = workspace:FindFirstChild("FreecamPart")
+local curCam = Camera
+if fcPart and curCam then
+local delta = UserInputService:GetMouseDelta()
+local sensitivity = UserInputService.KeyboardEnabled and 0.3 or 0.6
+local pitch = (LocalPlayer:GetAttribute("fc_p") or 0) - (delta.Y * sensitivity)
+local yaw = (LocalPlayer:GetAttribute("fc_y") or 0) - (delta.X * sensitivity)
+pitch = math.clamp(pitch, -80, 80)
+LocalPlayer:SetAttribute("fc_p", pitch)
+LocalPlayer:SetAttribute("fc_y", yaw)
+fcPart.CFrame = CFrame.new(fcPart.Position) * CFrame.fromOrientation(math.rad(pitch), math.rad(yaw), 0)
+curCam.CFrame = fcPart.CFrame
+curCam.Focus = curCam.CFrame * CFrame.new(0, 0, -10)
+if hum and hum.MoveDirection.Magnitude > 0 then
+local speed = 75
+local moveVec = hum.MoveDirection
+local localMove = curCam.CFrame:VectorToObjectSpace(moveVec)
+local finalMove = (curCam.CFrame.RightVector * localMove.X) + (curCam.CFrame.LookVector * -localMove.Z)
+fcPart.Position = fcPart.Position + (finalMove * speed * dt)
+end
+end
+end
+if Toggles.DeleteFigureFE.Value and Figures then
+for _, v in pairs(Figures) do
+local Root = v:FindFirstChild("Root")
+if not IsNetworkOwner then
+Notify("Sorry your executor wont support Delete Figure Because isnetworkowner", 5)
+Toggles.DeleteFigureFE:SetValue(false)
+end
+if Root and isnetworkowner(Root) then
+if Root:FindFirstChild("BodyForce") then
+Root.BodyForce.Force = Vector3.new(0, -50000, 0)
+else
+Root:PivotTo(CFrame.new(0, -50000, 0))
+end
+for _, part in pairs(v:GetDescendants()) do
+if part:IsA("BasePart") and part.CanCollide then
+part.CanCollide = false
+part.Anchored = false
+end
+end
+if Root.Position.Y < -1000 and not v:GetAttribute("Deleted") then
+Notify("Deleted Figure Successfully", 4)
+v:SetAttribute("Deleted", true)
+end
+end
+end
+end
+if Toggles.AutoAnchorSolver.Value and LatestRoom.Value == 50 and AutoAnchorSolver > 0.5  then
+AutoAnchorSolver = 0
+local Hint = LocalPlayer.PlayerGui.MainUI:FindFirstChild("AnchorHintFrame")
+if Anchors and Hint and Hint.Visible then
+local ID = Hint.AnchorCode.Text
+for _, v in pairs(Anchors) do
+if v:FindFirstChild("Sign") and v.Sign.TextLabel.Text == ID then
+local Code = Hint.Code.Text
+local Note = v:FindFirstChild("Note")
+local NoteText = Note and Note.SurfaceGui.TextLabel.Text or ""
+local Mod = tonumber(string.match(NoteText, "%d+")) or 0
+local Final = ""
+for i = 1, #Code do
+local Digit = tonumber(string.sub(Code, i, i)) or 0
+local Res = string.find(NoteText, "+") and (Digit + Mod) % 10 or (Digit - Mod) % 10
+Final = Final .. tostring(Res < 0 and Res + 10 or Res)
+end
+local Dis = (LocalPlayer.Character.HumanoidRootPart.Position - v:GetPivot().Position).Magnitude
+if Dis < 20 then
+local AnchorRemote = v:FindFirstChildOfClass("RemoteFunction")
+if AnchorRemote then
+AnchorRemote:InvokeServer(tostring(Code))
+end
+Notify("Anchor " .. Final, 1)
+end
+end
+end
+end
+end
+if Toggles.AutoMinecart.Value and Camera:FindFirstChild("MinecartRig") then
+if LatestRoom.Value < 49 then
+if not LocalPlayer:GetAttribute("NotifyMinecart") then
+Notify("[Auto Minecart] DONT MOVE", 5)
+LocalPlayer:SetAttribute("NotifyMinecart", true)
+end
+local Root = LocalPlayer.Character.HumanoidRootPart
+local ClosestDuckDist = math.huge
+for _, v in pairs(DuckBoards) do
+local Dist = GetDistanceToPlayer(v:GetPivot().Position)
+if Dist < ClosestDuckDist then
+ClosestDuckDist = Dist
+end
+end
+if RequiredMainGame.crouching ~= (ClosestDuckDist < 30) then
+RequiredMainGame.crouching = (ClosestDuckDist < 30)
+end
+local CurrentNode = nil
+local MinDist = math.huge
+for _, Node in pairs(Nodes) do
+if Node:GetAttribute("ForceConnect") then
+local Dist = (Root.Position - Node.Position).Magnitude
+if Dist < MinDist then
+MinDist = Dist
+CurrentNode = Node
+end
+end
+end
+if CurrentNode then
+local CurrentNum = tonumber(string.match(CurrentNode.Name, "%d+"))
+if CurrentNum then
+local Node1
+for _, Node in pairs(Nodes) do
+if Node.Name == "MinecartNode" .. tostring(CurrentNum + 3) then
+Node1 = Node
+break
+end
+end
+if Node1 then
+local DistToNode = GetDistanceToPlayer(CurrentNode.Position)
+if DistToNode > 30 then
+require(LocalPlayer.PlayerScripts.PlayerModule):GetControls().GetMoveVector = function()
+return Vector3.new(0, 0, -1)
+end
+else
+local DirectionToNode = (CurrentNode.Position - Node1.Position).Unit
+local Dot = DirectionToNode:Dot(CurrentNode.CFrame.RightVector)
+require(LocalPlayer.PlayerScripts.PlayerModule):GetControls().GetMoveVector = function()
+if Dot > 0.15 then
+return Vector3.new(1, 0, 0)
+elseif Dot < -0.15 then
+return Vector3.new(1, 0, 0)
+end
+return Vector3.new(0, 0, -1)
+end
+end
+end
+end
+end
+elseif LatestRoom.Value >= 50 then
+if LocalPlayer:GetAttribute("NotifyMinecart") then
+Notify("[Auto Minecart] YOU CAN MOVE", 5)
+LocalPlayer:SetAttribute("NotifyMinecart", false)
+end
+Toggles.AutoMinecart:SetValue(false)
+require(LocalPlayer.PlayerScripts.PlayerModule):GetControls().GetMoveVector = Control
+end
+end
+if Toggles.InfItems.Value and InfItemsDelay > 0.15 then
+InfItemsDelay = 0
+for _, Prompt in pairs(Stored) do
+InfPrompt(Prompt)
+end
+end
+if Toggles.NotifyLibraryCode.Value and NotifyCode >  5 then
+NotifyCode = 0
+local Code = GetLibraryCode()
+if Code and LatestRoom.Value == 50 then
+Notify("Code " .. Code)
+end
+end
+if Toggles.Flight.Value then
+if not LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity") then
+local Velocity = Instance.new("BodyVelocity", LocalPlayer.Character.HumanoidRootPart)
+Velocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+Velocity.Velocity = Vector3.zero
+Velocity.Name = "FlightVelocity"
+Velocity.P = math.huge
+end
+if OldAccel then
+LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties = OldAccel
+end
+local moveDir = LocalPlayer.Character.Humanoid.MoveDirection
+local flatLook = Camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+if flatLook.Magnitude < 0.001 then
+flatLook = Camera.CFrame.UpVector * Vector3.new(1, 0, 1) * math.sign(-Camera.CFrame.LookVector.Y)
+end
+local flatCam = CFrame.lookAt(Vector3.zero, flatLook)
+local localInput = flatCam:VectorToObjectSpace(moveDir)
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity").Velocity = Camera.CFrame:VectorToWorldSpace(localInput) * Options.FlightSpeed.Value
+end
+if Toggles.Godmode.Value then
+if RemotesFolder.Name == "RemotesFolder" then
+if not Toggles.FigureHearing.Value then
+Notify("Enabled Figure Hearing Automaticlly cause Godmode needs it", 3)
+Toggles.FigureHearing:SetValue(true)
+end
+if LocalPlayer.Character.LowerTorso.Root.C1 ~= CFrame.new(0, -2.3, 0) then
+LocalPlayer.Character.LowerTorso.Root.C1 = CFrame.new(0, -2.3, 0)
+end
+if LocalPlayer.Character.Humanoid.HipHeight ~= 0.22 then
+LocalPlayer.Character.Humanoid.HipHeight = 0.22
+end
+if LocalPlayer.Character.Collision.Size ~= Vector3.new(1, 1, 4) then
+LocalPlayer.Character.Collision.Size = Vector3.new(1, 1, 4)
+end
+if LocalPlayer.Character.Collision.CollisionCrouch.Size ~= Vector3.new(1, 1, 4) then
+LocalPlayer.Character.Collision.CollisionCrouch.Size = Vector3.new(1, 1, 4)
+end
+end
+if (Floor.Value == "Fools" or RemotesFolder.Name == "Bricks") and not Toggles.NoClip.Value then
+Toggles.NoClip:SetValue(true)
+end
+end
+if not LocalPlayer.Character:FindFirstChild("CollisionClone") then
+if LocalPlayer.Character:FindFirstChild("CollisionPart") then
+CollisionClone = LocalPlayer.Character.CollisionPart:Clone()
+CollisionClone.Parent = LocalPlayer.Character
+CollisionClone.Name = "CollisionClone"
+CollisionClone.RootPriority = 127
+CollisionClone.Anchored = false
+CollisionClone.CanCollide = false
+if CollisionClone:FindFirstChild("CollisionCrouch") then
+CollisionClone:FindFirstChild("CollisionCrouch"):Destroy()
+end
+end
+end
+if Toggles.NoScenes.Value and LatestRoom.Value == 100 then
+Toggles.NoScenes:SetValue(false)
+end
+if not HookMeta then
+if Toggles.FigureHearing.Value then
+if RemotesFolder:FindFirstChild("Crouch") then
+RemotesFolder.C
