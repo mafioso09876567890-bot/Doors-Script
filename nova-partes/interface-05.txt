@@ -1,0 +1,327 @@
+  ModeButton:Select()
+                end
+            end)
+
+            if Mode == KeyPicker.Mode then
+                ModeButton:Select()
+            end
+
+            ModeButtons[Mode] = ModeButton
+        end
+
+        -- Create Unbind button --
+        do
+            local UnbindInner = Library:Create("Frame", {
+                BackgroundColor3 = Library.BackgroundColor;
+                BorderColor3 = Library.OutlineColor;
+                BorderMode = Enum.BorderMode.Inset;
+                Position = UDim2.new(0, 0, 0, ModeSelectInner.Size.Y.Offset + 3);
+                Size = UDim2.new(1, 0, 0, 18);
+                ZIndex = 15;
+                Parent = ModeSelectOuter;
+            })
+
+            ModeSelectOuter.Size = ModeSelectOuter.Size + UDim2.new(0, 0, 0, 18)
+
+            Library:AddToRegistry(UnbindInner, {
+                BackgroundColor3 = "BackgroundColor";
+                BorderColor3 = "OutlineColor";
+            })
+
+            local UnbindLabel = Library:CreateLabel({
+                Active = false;
+                Size = UDim2.new(1, 0, 0, 15);
+                TextSize = 13;
+                Text = "Unbind Key";
+                ZIndex = 16;
+                Parent = UnbindInner;
+            })
+
+            KeyPicker.SetValue = function(...) end --// make luau lsp shut up
+            function UnbindButton:UnbindKey()
+                KeyPicker:SetValue({ nil, KeyPicker.Mode, {} })
+                ModeSelectOuter.Visible = false
+            end
+
+            UnbindLabel.InputBegan:Connect(function(Input)
+                if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    UnbindButton:UnbindKey()
+                end
+            end)
+        end
+
+        function KeyPicker:Display(Text)
+            DisplayLabel.Text = Text or KeyPicker.DisplayValue
+
+            PickOuter.Size = UDim2.new(0, 999999, 0, 18)
+            RunService.RenderStepped:Wait()
+            PickOuter.Size = UDim2.new(0, math.max(28, DisplayLabel.TextBounds.X + 8), 0, 18)
+        end
+
+        function KeyPicker:Update()
+            if Info.NoUI then
+                return
+            end
+
+            local State = KeyPicker:GetState()
+            local ShowToggle = Library.ShowToggleFrameInKeybinds and KeyPicker.Mode == "Toggle"
+
+            if KeyPicker.SyncToggleState and ParentObj.Value ~= State then
+                ParentObj:SetValue(State)
+            end
+
+            if KeybindsToggle.Loaded then
+                KeybindsToggle:SetNormal(not ShowToggle)
+
+                KeybindsToggle:SetVisibility(true)
+                KeybindsToggle:SetText(string.format("[%s] %s (%s)", tostring(KeyPicker.DisplayValue), Info.Text, KeyPicker.Mode))
+                KeybindsToggle:Display(State)
+            end
+
+            local YSize = 0
+            local XSize = 0
+
+            for _, Frame in next, Library.KeybindContainer:GetChildren() do
+                if Frame:IsA("Frame") and Frame.Visible then
+                    YSize = YSize + 18
+                    local Label = Frame:FindFirstChild("TextLabel", true)
+                    if not Label then continue end
+                    
+                    local LabelSize = Label.TextBounds.X + 20
+                    if (LabelSize > XSize) then
+                        XSize = LabelSize
+                    end
+                end
+            end
+
+            Library.KeybindFrame.Size = UDim2.new(0, math.max(XSize + 10, 220), 0, (YSize + 23 + 6) * DPIScale)
+            UpdateMenuOuterPos()
+        end
+
+        function KeyPicker:GetState()
+            if KeyPicker.Mode == "Always" then
+                return true
+            
+            elseif KeyPicker.Mode == "Hold" then
+                local Key = KeyPicker.Value
+                if Key == "None" then
+                    return false
+                end
+
+                if not AreModifiersHeld(KeyPicker.Modifiers) then
+                    return false
+                end
+
+                if SpecialKeys[Key] ~= nil then
+                    return InputService:IsMouseButtonPressed(SpecialKeys[Key]) and not InputService:GetFocusedTextBox()
+                else
+                    return InputService:IsKeyDown(Enum.KeyCode[Key]) and not InputService:GetFocusedTextBox()
+                end
+
+            else
+                return KeyPicker.Toggled
+            end
+        end
+
+        function KeyPicker:SetValue(Data, SkipCallback)
+            local Key, Mode, Modifiers = Data[1], Data[2], Data[3]
+
+            local IsKeyValid, UserInputType = pcall(function()
+                if Key == "None" then
+                    Key = nil
+                    return nil
+                end
+                
+                if SpecialKeys[Key] == nil then 
+                    return Enum.KeyCode[Key]
+                end
+
+                return SpecialKeys[Key]
+            end)
+
+            if Key == nil then
+                KeyPicker.Value = "None"
+            elseif IsKeyValid then
+                KeyPicker.Value = Key
+            else
+                KeyPicker.Value = "Unknown"
+            end
+
+            KeyPicker.Modifiers = VerifyModifiers(if typeof(Modifiers) == "table" then Modifiers else KeyPicker.Modifiers)
+            KeyPicker.DisplayValue = if GetTableSize(KeyPicker.Modifiers) > 0 then (table.concat(KeyPicker.Modifiers, " + ") .. " + " .. KeyPicker.Value) else KeyPicker.Value
+
+            DisplayLabel.Text = KeyPicker.DisplayValue
+
+            if Mode ~= nil and ModeButtons[Mode] ~= nil then 
+                ModeButtons[Mode]:Select()
+            end
+
+            KeyPicker:Display()
+            KeyPicker:Update()
+
+            if SkipCallback == true then return end
+            local NewModifiers = ConvertToInputModifiers(KeyPicker.Modifiers)
+            Library:SafeCallback(KeyPicker.ChangedCallback, UserInputType, NewModifiers)
+            Library:SafeCallback(KeyPicker.Changed, UserInputType, NewModifiers)
+        end
+
+        function KeyPicker:OnClick(Callback)
+            KeyPicker.Clicked = Callback
+        end
+
+        function KeyPicker:OnChanged(Callback)
+            KeyPicker.Changed = Callback
+            -- Callback(KeyPicker.Value)
+        end
+
+        if ParentObj.Addons then
+            table.insert(ParentObj.Addons, KeyPicker)
+        end
+
+        function KeyPicker:DoClick()
+            if KeyPicker.Mode == "Press" then
+                if KeyPicker.Toggled and Info.WaitForCallback == true then
+                    return
+                end
+
+                KeyPicker.Toggled = true
+            end
+
+            Library:SafeCallback(KeyPicker.Callback, KeyPicker.Toggled)
+            Library:SafeCallback(KeyPicker.Clicked, KeyPicker.Toggled)
+
+            if KeyPicker.Mode == "Press" then
+                KeyPicker.Toggled = false
+            end
+        end
+
+        function KeyPicker:SetModePickerVisibility(bool)
+            ModeSelectOuter.Visible = bool
+        end
+
+        function KeyPicker:GetModePickerVisibility()
+            return ModeSelectOuter.Visible
+        end
+
+        PickOuter.InputBegan:Connect(function(PickerInput)
+            if PickerInput.UserInputType == Enum.UserInputType.MouseButton1 and not Library:MouseIsOverOpenedFrame() then
+                Picking = true
+
+                KeyPicker:Display("...")
+
+                -- Wait for an non modifier key --
+                local Input
+                local ActiveModifiers = {}
+
+                local GetInput = function()
+                    Input = InputService.InputBegan:Wait()
+                    if InputService:GetFocusedTextBox() then
+                        return true
+                    end
+
+                    return false
+                end
+
+                repeat
+                    task.wait()
+
+                    -- Wait for any input --
+                    KeyPicker:Display("...")
+
+                    if GetInput() then
+                        Picking = false
+                        KeyPicker:Update()
+                        return
+                    end
+
+                    -- Escape --
+                    if Input.KeyCode == Enum.KeyCode.Escape then
+                        break
+                    end
+
+                    -- Handle modifier keys --
+                    if IsModifierInput(Input) then
+                        local StopLoop = false
+
+                        repeat
+                            task.wait()
+                            if InputService:IsKeyDown(Input.KeyCode) then
+                                task.wait(0.075)
+
+                                if InputService:IsKeyDown(Input.KeyCode) then
+                                    -- Add modifier to the key list --
+                                    if not table.find(ActiveModifiers, ModifiersInput[Input.KeyCode]) then
+                                        ActiveModifiers[#ActiveModifiers + 1] = ModifiersInput[Input.KeyCode]
+                                        KeyPicker:Display(table.concat(ActiveModifiers, " + ") .. " + ...")
+                                    end
+
+                                    -- Wait for another input --
+                                    if GetInput() then
+                                        StopLoop = true
+                                        break -- Invalid Input
+                                    end
+
+                                    -- Escape --
+                                    if Input.KeyCode == Enum.KeyCode.Escape then
+                                        break
+                                    end
+
+                                    -- Stop loop if its a normal key --
+                                    if not IsModifierInput(Input) then
+                                        break
+                                    end
+                                else
+                                    if not table.find(ActiveModifiers, ModifiersInput[Input.KeyCode]) then
+                                        break -- Modifier is meant to be used as a normal key --
+                                    end
+                                end
+                            end
+                        until false
+
+                        if StopLoop then
+                            Picking = false
+                            KeyPicker:Update()
+                            return
+                        end
+                    end
+
+                    break -- Input found, end loop
+                until false
+
+                local Key = "Unknown"
+                if SpecialKeysInput[Input.UserInputType] ~= nil then
+                    Key = SpecialKeysInput[Input.UserInputType]
+                elseif Input.UserInputType == Enum.UserInputType.Keyboard then
+                    Key = Input.KeyCode == Enum.KeyCode.Escape and "None" or Input.KeyCode.Name
+                end
+
+                ActiveModifiers = if Input.KeyCode == Enum.KeyCode.Escape or Key == "Unknown" then {} else ActiveModifiers
+
+                KeyPicker.Toggled = false
+                KeyPicker:SetValue({ Key, KeyPicker.Mode, ActiveModifiers })
+
+                -- RunService.RenderStepped:Wait()
+                repeat task.wait() until not IsInputDown(Input) or InputService:GetFocusedTextBox()
+                Picking = false
+
+            elseif PickerInput.UserInputType == Enum.UserInputType.MouseButton2 and not Library:MouseIsOverOpenedFrame() then
+                local visible = KeyPicker:GetModePickerVisibility()
+                
+                if visible == false then
+                    for _, option in next, Options do
+                        if option.Type == "KeyPicker" then
+                            option:SetModePickerVisibility(false)
+                        end
+                    end
+                end
+
+                KeyPicker:SetModePickerVisibility(not visible)
+            end
+        end)
+
+        Library:GiveSignal(InputService.InputBegan:Connect(function(Input)
+            if Library.Unloaded then
+                return
+            end
+
+            if KeyPicker.Value == "Unknown" the
