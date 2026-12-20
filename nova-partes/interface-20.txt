@@ -1,0 +1,340 @@
+ibrary:AddToRegistry(TabContainer, {
+        BackgroundColor3 = "MainColor";
+        BorderColor3 = "OutlineColor";
+    })
+
+    function Window:SetWindowTitle(Title)
+        if typeof(Title) == "string" then
+            Window.Title = Title
+            WindowLabel.Text = Window.Title
+        end
+    end
+
+    function Window:SetBackgroundImage(NewImage)
+        if tonumber(NewImage) then
+            NewImage = "rbxassetid://" .. NewImage
+        end
+
+        assert(typeof(NewImage) == "string", "Image must be a string.")
+
+        local Icon = Library:GetCustomIcon(NewImage)
+        if not Icon then
+            BackgroundImage.Visible = false
+            return
+        end
+        
+        assert(Icon, "Image must be a valid Roblox asset or a valid URL or a valid lucide icon.")
+
+        BackgroundImage.Image = Icon.Url
+        BackgroundImage.ImageRectOffset = Icon.ImageRectOffset
+        BackgroundImage.ImageRectSize = Icon.ImageRectSize
+
+        BackgroundImage.Visible = true
+    end
+
+    function Window:AddDialog(Idx, Info)
+        assert(Info.Title, "AddDialog: Missing `Title` string.")
+        assert(Info.Description, "AddDialog: Missing `Description` string.")
+
+        local DialogFrame
+        local DialogOverlay
+        local DialogContainer
+        local ButtonsHolder
+        local FooterButtonsList = {}
+
+        DialogOverlay = Library:Create("TextButton", {
+            AutoButtonColor = false,
+            BackgroundColor3 = Color3.new(0, 0, 0),
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 1),
+            Text = "",
+            Active = false,
+            ZIndex = 9000,
+            Visible = true,
+            Parent = LibraryMainOuterFrame,
+        })
+        TweenService:Create(DialogOverlay, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            BackgroundTransparency = 0.5,
+        }):Play()
+
+        DialogFrame = Library:Create("TextButton", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = Library.BackgroundColor,
+            BorderColor3 = Color3.new(0, 0, 0),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(300, 0),
+            ZIndex = 9001,
+            Visible = true,
+            Parent = DialogOverlay,
+            AutomaticSize = Enum.AutomaticSize.Y,
+            Text = "",
+            AutoButtonColor = false,
+        })
+
+        local DialogInner = Library:Create("Frame", {
+            BackgroundColor3 = Library.MainColor,
+            BorderColor3 = Library.AccentColor,
+            BorderMode = Enum.BorderMode.Inset,
+            Size = UDim2.fromScale(1, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            ZIndex = 9002,
+            Parent = DialogFrame,
+        })
+
+        Library:AddToRegistry(DialogFrame, {
+            BackgroundColor3 = "BackgroundColor",
+        })
+
+        Library:AddToRegistry(DialogInner, {
+            BackgroundColor3 = "MainColor",
+            BorderColor3 = "AccentColor",
+        })
+
+        local InnerContainer = Library:Create("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            ZIndex = 9003,
+            Parent = DialogInner,
+        })
+        local DialogScale = Library:Create("UIScale", {
+            Scale = 0.95,
+            Parent = DialogFrame,
+        })
+        TweenService:Create(DialogScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Scale = 1
+        }):Play()
+
+        Library:Create("UIPadding", {
+            PaddingBottom = UDim.new(0, 10),
+            PaddingLeft = UDim.new(0, 15),
+            PaddingRight = UDim.new(0, 15),
+            PaddingTop = UDim.new(0, 15),
+            Parent = InnerContainer,
+        })
+        local _InnerListLayout = Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 10),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = InnerContainer,
+        })
+
+        local HeaderContainer = Library:Create("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            LayoutOrder = 1,
+            ZIndex = 9003,
+            Parent = InnerContainer,
+        })
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 6),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = HeaderContainer,
+        })
+        Library:Create("UIPadding", {
+            PaddingBottom = UDim.new(0, 5),
+            Parent = HeaderContainer,
+        })
+
+        local TitleRow = Library:Create("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 20),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            LayoutOrder = 1,
+            ZIndex = 9003,
+            Parent = HeaderContainer,
+        })
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 6),
+            FillDirection = Enum.FillDirection.Horizontal,
+            VerticalAlignment = Enum.VerticalAlignment.Center,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = TitleRow,
+        })
+
+        local TitleLabel = Library:CreateLabel({
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 18),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            Text = Info.Title or "Dialog",
+            TextSize = 18,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 9003,
+            Parent = TitleRow,
+            RichText = true,
+        })
+        if Info.TitleColor then
+            TitleLabel.TextColor3 = Info.TitleColor
+        else
+            Library:AddToRegistry(TitleLabel, { TextColor3 = "FontColor" })
+        end
+
+        local DescriptionLabel = Library:CreateLabel({
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 14),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            Text = Info.Description or "Description",
+            TextSize = 14,
+            TextTransparency = Info.DescriptionColor and 0 or 0.2,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextWrapped = true,
+            ZIndex = 9003,
+            LayoutOrder = 2,
+            Parent = HeaderContainer,
+            RichText = true,
+        })
+        if Info.DescriptionColor then
+            DescriptionLabel.TextColor3 = Info.DescriptionColor
+        else
+            Library:AddToRegistry(DescriptionLabel, { TextColor3 = "FontColor" })
+        end
+
+        DialogContainer = Library:Create("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.fromScale(1, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            LayoutOrder = 4,
+            Visible = false,
+            ZIndex = 9003,
+            Parent = InnerContainer,
+        })
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 1),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = DialogContainer,
+        })
+        
+        local _Sep2 = Library:Create("Frame", {
+            BackgroundColor3 = Library.OutlineColor,
+            BackgroundTransparency = 0,
+            BorderSizePixel = 0,
+            Size = UDim2.new(1, 0, 0, 1),
+            LayoutOrder = 5,
+            ZIndex = 9003,
+            Parent = InnerContainer,
+        })
+        Library:AddToRegistry(_Sep2, {
+            BackgroundColor3 = "OutlineColor",
+        })
+
+        ButtonsHolder = Library:Create("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            LayoutOrder = 6,
+            ZIndex = 9002,
+            Parent = InnerContainer,
+        })
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 8),
+            FillDirection = Enum.FillDirection.Horizontal,
+            HorizontalAlignment = Enum.HorizontalAlignment.Right,
+            Wraps = true,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = ButtonsHolder,
+        })
+        Library:Create("UIPadding", {
+            PaddingTop = UDim.new(0, 0),
+            Parent = ButtonsHolder,
+        })
+
+        local Dialog = {
+            Elements = {},
+            Container = DialogContainer,
+        }
+
+        function Dialog:Resize()
+            local MaxWidth = LibraryMainOuterFrame.AbsoluteSize.X * 0.75
+            local MinWidth = 400 * DPIScale
+
+            local TotalButtonWidth = 0
+            local ButtonCount = 0
+            local HasButtons = false
+
+            for _, BtnWrap in pairs(FooterButtonsList) do
+                HasButtons = true
+                ButtonCount = ButtonCount + 1
+                TotalButtonWidth = TotalButtonWidth + BtnWrap.Container.Size.X.Offset
+            end
+
+            local TargetWidth = MinWidth
+            if HasButtons then
+                local RequiredWidth = TotalButtonWidth + ((ButtonCount - 1) * 8 * DPIScale) + (30 * DPIScale)
+                TargetWidth = math.max(MinWidth, math.min(RequiredWidth, MaxWidth))
+            end
+
+            local DescY = select(2, Library:GetTextBounds(DescriptionLabel.Text, Library.Font, 14 * DPIScale, TargetWidth - (30 * DPIScale)))
+            DescriptionLabel.Size = UDim2.new(1, 0, 0, DescY)
+
+            local HasElements = false
+            for _, v in pairs(DialogContainer:GetChildren()) do
+                if not v:IsA("UIListLayout") and not v:IsA("UIPadding") then
+                    HasElements = true
+                    break
+                end
+            end
+
+            if HasElements then
+                for _, v in pairs(DialogContainer:GetDescendants()) do
+                    if not v:IsA("GuiObject") then continue end
+                    if v:GetAttribute("ZIndexApplied") then continue end
+                    
+                    v:SetAttribute("ZIndexApplied", true)
+                    v.ZIndex = v.ZIndex + 9003
+                end
+            end
+
+            DialogContainer.Visible = HasElements
+
+            ButtonsHolder.Visible = HasButtons
+            _Sep2.Visible = HasButtons
+
+            DialogFrame.Size = UDim2.fromOffset(TargetWidth, 0)
+        end
+
+        function Dialog:SetTitle(Title)
+            TitleLabel.Text = Title
+            Dialog:Resize()
+        end
+
+        function Dialog:SetDescription(Description)
+            DescriptionLabel.Text = Description
+            Dialog:Resize()
+        end
+
+        function Dialog:Dismiss()
+            TweenService:Create(DialogScale, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.95 }):Play()
+            TweenService:Create(DialogOverlay, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+            
+            task.delay(0.1, function()
+                DialogOverlay:Destroy()
+            end)
+
+            if Library.Dialogues then Library.Dialogues[Idx] = nil end
+            Library.ActiveDialog = nil
+        end
+
+        DialogOverlay.MouseButton1Click:Connect(function()
+            if Info.OutsideClickDismiss then
+                Dialog:Dismiss()
+            end
+        end)
+
+        function Dialog:RemoveFooterButton(ButtonIdx)
+            if FooterButtonsList[ButtonIdx] then
+                FooterButtonsList[ButtonIdx].Container:Destroy()
+                FooterButtonsList[ButtonIdx] = nil
+            end
+        end
+
+        function Dialog:SetButtonDisabled(ButtonIdx, Disabled)
+            if FooterButtonsList[ButtonIdx] and type(FooterButtonsList[ButtonIdx].SetDisabled) == "function" then
+                FooterButtonsList[ButtonIdx]:SetDisabled(Disabled)
+            end
+        end
+
+        function Dialog:SetButtonOrder(ButtonIdx, Order)
+            if FooterButtonsList[ButtonIdx] and FooterButtonsList[ButtonIdx].Container then
+                FooterButtonsList[ButtonIdx].Container.LayoutOrder = Order
+            end
+        end
