@@ -1,0 +1,35 @@
+ivider()
+MenuGroup:AddDropdown("DPIDropdown", {
+Values = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
+Default = "100%",
+Text = "DPI Scale",
+Callback = function(Value)
+Value = Value:gsub("%%", "")
+local DPI = tonumber(Value)
+Library:SetDPIScale(DPI)
+end,
+})
+UtilityBox:AddButton({
+Text = "Unload Hub",
+Func = function()
+LocalPlayer:SetAttribute("NovaLoaded", nil)
+if MonsterAlert then MonsterAlert:Destroy(); MonsterAlert = nil end
+if Library.KeybindFrame then
+local pos = Library.KeybindFrame.Position
+getgenv().NovaHub_KeybindPos = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+end
+for _, con in pairs(Connections) do con:Disconnect() end
+Library:Unload()
+ESPLibrary:Unload()
+end
+})
+if ThemeManager then
+ThemeManager:SetLibrary(Library)
+ThemeManager:SetFolder("NovaHub")
+end
+if SaveManager then
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+SaveManager:SetIgnoreIndexes({'MenuKeybind'})
+SaveManager:SetFolder("NovaHub/DOORSLOBBY")
+SaveManage

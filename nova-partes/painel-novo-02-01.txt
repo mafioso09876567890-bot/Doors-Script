@@ -1,0 +1,140 @@
+ath.max(0, data.refs - 1)
+if isDoorNumber and data.numberRefs > 0 then data.numberRefs = data.numberRefs - 1 end
+if data.numberRefs == 0 and data.gui then data.gui:Destroy(); data.gui = nil end
+if data.refs == 0 then
+ if data.gui then data.gui:Destroy() end
+ if data.highlight then data.highlight:Destroy() end
+ LocalESPRecords[part] = nil
+end
+end
+function AddEntityESP(part,txt,color)
+if part:IsA("Model") then
+while not part.PrimaryPart do
+for _, v in pairs(part:GetChildren()) do
+if v:IsA("BasePart") then
+part.PrimaryPart = v
+end
+end
+task.wait()
+end
+if part.PrimaryPart then
+part.PrimaryPart.Transparency = 0.99
+end
+if not part:FindFirstChildOfClass("Humanoid") then
+Instance.new("Humanoid",part)
+end
+end
+if part.Name == "FigureRig" or part.Name == "FigureRagdoll" then
+part:WaitForChild("Root").Size = Vector3.new(0.001, 0.001, 0.001)
+end
+AddESP(part, txt, color)
+end
+function GetLibraryCode()
+local CodeLength = game.ReplicatedStorage.GameData.Floor.Value == "Fools" and 10 or 5
+local Slot = table.create(CodeLength, "_")
+local Paper
+for _, plr in pairs(Players:GetPlayers()) do
+local char = plr.Character
+if char then
+Paper = char:FindFirstChild("LibraryHintPaper") or char:FindFirstChild("LibraryHintPaperHard") or
+plr.Backpack:FindFirstChild("LibraryHintPaper") or plr.Backpack:FindFirstChild("LibraryHintPaperHard")
+if Paper then break end
+end
+end
+if not Paper then return table.concat(Slot) end
+local Hints = LocalPlayer.PlayerGui.PermUI.Hints:GetChildren()
+for _, i in pairs(Paper.UI:GetChildren()) do
+if i:IsA("ImageLabel") and i.Name ~= "Image" then
+local Pos = tonumber(i.Name)
+if Pos and Slot[Pos] then
+for _, v in pairs(Hints) do
+if v.Name == "Icon" and v.ImageRectOffset.X == i.ImageRectOffset.X then
+local Label = v:FindFirstChild("TextLabel")
+if Label then
+Slot[Pos] = Label.Text
+end
+break
+end
+end
+end
+end
+end
+return table.concat(Slot)
+end
+if workspace:FindFirstChild("Lobby") then
+local Tabs = {
+Main = Window:AddTab('Game', "star"),
+Settings = Window:AddTab('Settings',"settings"),
+}
+local Tp = Tabs.Main:AddLeftGroupbox("Teleport")
+Tp:AddLabel('Main menu appears after teleport', true)
+local function FastElevator(dest, settings)
+local Event = game:GetService("ReplicatedStorage"):FindFirstChild("RemotesFolder") and game:GetService("ReplicatedStorage").RemotesFolder:FindFirstChild("CreateElevator")
+if Event then
+Event:FireServer({
+Mods = {},
+Settings = settings or {},
+Destination = dest,
+FriendsOnly = false,
+MaxPlayers = "1"
+})
+end
+end
+Tp:AddButton("Teleport to Hotel", function() FastElevator("Hotel") end)
+Tp:AddButton("Teleport to Mines", function() FastElevator("Mines") end)
+Tp:AddButton("Teleport to Rooms (PRICE)", function() FastElevator("Rooms") end)
+Tp:AddButton("Teleport to Backdoors", function() FastElevator("Backdoor") end)
+Tp:AddButton("Teleport to Outdoors (FREE)", function() FastElevator("Garden") end)
+Tp:AddButton("Teleport to Retro Mode", function() FastElevator("Retro") end)
+Tp:AddButton("Teleport to Super Hard Mode", function() FastElevator("SuperHardMode") end)
+Tp:AddButton("Teleport to Endless", function() FastElevator("Endless") end)
+Tp:AddButton("Teleport to Rush Mode", function() FastElevator("Fools26") end)
+Tp:AddButton("Teleport to Battle Mode", function() FastElevator("Party") end)
+Tp:AddButton("Teleport to Chaos", function() FastElevator("Curated", { youtube = "", twitch = "" }) end)
+Tp:AddButton("Teleport to Daily Run", function() FastElevator("Daily") end)
+Tp:AddButton("Teleport to Cringles Workshop", function() FastElevator("CringlesWorkshop") end)
+Tp:AddButton("Teleport to Trick Or Treat", function() FastElevator("Halloween25") end)
+Tp:AddButton("Teleport to Hotel-", function() FastElevator("BeforePlus") end)
+local MenuGroup = Tabs.Settings:AddLeftGroupbox('UI Settings')
+local UtilityBox = Tabs.Settings:AddRightGroupbox('Hub Utilities')
+MenuGroup:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", { Default = "RightShift", NoUI = true, Text = "Menu keybind" })
+Library.ToggleKeybind = Options.MenuKeybind
+MenuGroup:AddToggle("ShowKeybinds", { Text = "Show Keybinds Overlay", Default = false }):OnChanged(function()
+Library.KeybindFrame.Visible = Toggles.ShowKeybinds.Value
+end)
+MenuGroup:AddToggle("ShowCustomCursor", {
+Text = "Custom Cursor",
+Default = true,
+Callback = function(Value)
+Library.ShowCustomCursor = Value
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddToggle('PlayNotifySound',{
+Text = "Play Notification Sound",
+Default = true,
+Callback = function(Value)
+PlaySound = Value
+end
+})
+MenuGroup:AddDropdown("NotificationSide", {
+Values = { "Left", "Right" },
+Default = "Right",
+Text = "Notification Side",
+Callback = function(Value)
+Library:SetNotifySide(Value)
+end,
+})
+MenuGroup:AddButton('Test Notification',function()
+Notify("Hello World",2)
+end)
+MenuGroup:AddDropdown("Library", {
+Values = { "Obsidian", "Linoria" },
+Default = 2,
+Text = "Library",
+Callback = function(Value)
+getgenv().ScriptLibrary = tostring(Value)
+Notify('Please Unload Script and Execute Again to Take Effect',4)
+end,
+})
+MenuGroup:AddD
