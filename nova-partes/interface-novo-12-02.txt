@@ -1,0 +1,135 @@
+e = UDim2.new(0, 31, 0, 18);
+            Visible = Toggle.Visible;
+            ZIndex = 5;
+            Parent = ToggleContainer;
+        })
+
+        Library:AddToRegistry(ToggleOuter, {
+            BorderColor3 = "Black";
+        })
+
+        local ToggleInner = Library:Create("Frame", {
+            BackgroundColor3 = Library.MainColor;
+            BorderColor3 = Library.OutlineColor;
+            BorderMode = Enum.BorderMode.Inset;
+            Size = UDim2.new(1, 0, 1, 0);
+            ZIndex = 6;
+            Parent = ToggleOuter;
+        })
+
+        Library:AddToRegistry(ToggleInner, {
+            BackgroundColor3 = "MainColor";
+            BorderColor3 = "OutlineColor";
+        })
+
+        Library:Create("UICorner", { CornerRadius = UDim.new(1, 0); Parent = ToggleOuter; })
+        Library:Create("UICorner", { CornerRadius = UDim.new(1, 0); Parent = ToggleInner; })
+        local ToggleKnob = Library:Create("Frame", {
+            BackgroundColor3 = Library.FontColor;
+            BorderSizePixel = 0;
+            Position = UDim2.new(0, 3, 0.5, -6);
+            Size = UDim2.fromOffset(12, 12);
+            ZIndex = 7;
+            Parent = ToggleInner;
+        })
+        Library:Create("UICorner", { CornerRadius = UDim.new(1, 0); Parent = ToggleKnob; })
+
+        local ToggleLabel = Library:CreateLabel({
+            Size = UDim2.new(1, -37, 0, 16);
+            Position = UDim2.new(0, 37, 0, 1);
+            TextSize = 14;
+            Text = Info.Text;
+            TextXAlignment = Enum.TextXAlignment.Left;
+            ZIndex = 6;
+            Parent = ToggleContainer;
+            RichText = true;
+        })
+
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 4);
+            FillDirection = Enum.FillDirection.Horizontal;
+            HorizontalAlignment = Enum.HorizontalAlignment.Right;
+            SortOrder = Enum.SortOrder.LayoutOrder;
+            Parent = ToggleLabel;
+        })
+
+        local ToggleRegion = Library:Create("Frame", {
+            BackgroundTransparency = 1;
+            Size = UDim2.new(0, 170, 1, 0);
+            ZIndex = 8;
+            Parent = ToggleOuter;
+        })
+
+        Library:OnHighlight(ToggleRegion, ToggleOuter,
+            { BorderColor3 = "AccentColor" },
+            { BorderColor3 = "Black" },
+            function()
+                if Toggle.Disabled then
+                    return false
+                end
+
+                for _, Addon in next, Toggle.Addons do
+                    if Library:MouseIsOverFrame(Addon.DisplayFrame) then return false end
+                end
+                return true
+            end
+        )
+
+        function Toggle:UpdateColors()
+            Toggle:Display()
+        end
+
+        if typeof(Info.Tooltip) == "string" or typeof(Info.DisabledTooltip) == "string" then
+            Tooltip = Library:AddToolTip(Info.Tooltip, Info.DisabledTooltip, ToggleRegion)
+            Tooltip.Disabled = Toggle.Disabled
+        end
+
+        function Toggle:Display()
+            ToggleKnob.Position = Toggle.Value and UDim2.new(0, 16, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
+            ToggleKnob.BackgroundColor3 = Toggle.Disabled and Library.DisabledTextColor or Library.FontColor
+
+            if Toggle.Disabled then
+                ToggleLabel.TextColor3 = Library.DisabledTextColor
+
+                ToggleInner.BackgroundColor3 = Toggle.Value and Library.DisabledAccentColor or Library.MainColor
+                ToggleInner.BorderColor3 = Library.DisabledOutlineColor
+
+                Library.RegistryMap[ToggleInner].Properties.BackgroundColor3 = Toggle.Value and "DisabledAccentColor" or "MainColor"
+                Library.RegistryMap[ToggleInner].Properties.BorderColor3 = "DisabledOutlineColor"
+                Library.RegistryMap[ToggleLabel].Properties.TextColor3 = "DisabledTextColor"
+
+                return
+            end
+
+            ToggleLabel.TextColor3 = Toggle.Risky and Library.RiskColor or Color3.new(1, 1, 1)
+
+            ToggleInner.BackgroundColor3 = Toggle.Value and Library.AccentColor or Library.MainColor
+            ToggleInner.BorderColor3 = Toggle.Value and Library.AccentColorDark or Library.OutlineColor
+
+            Library.RegistryMap[ToggleInner].Properties.BackgroundColor3 = Toggle.Value and "AccentColor" or "MainColor"
+            Library.RegistryMap[ToggleInner].Properties.BorderColor3 = Toggle.Value and "AccentColorDark" or "OutlineColor"
+
+            Library.RegistryMap[ToggleLabel].Properties.TextColor3 = Toggle.Risky and "RiskColor" or nil
+        end
+
+        function Toggle:OnChanged(Func)
+            Toggle.Changed = Func
+
+            -- if Toggle.Disabled then
+            --     return;
+            -- end;
+
+            -- Library:SafeCallback(Func, Toggle.Value);
+        end
+
+        function Toggle:SetValue(Bool)
+            if Toggle.Disabled then
+                return
+            end
+
+            Bool = (not not Bool)
+
+            Toggle.Value = Bool
+            Toggle:Display()
+
+            for _, Addon in next, Toggle.Addon

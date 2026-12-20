@@ -1,0 +1,86 @@
+s do
+                if Addon.Type == "KeyPicker" and Addon.SyncToggleState then
+                    Addon.Toggled = Bool
+                    Addon:Update()
+                end
+            end
+
+            if not Toggle.Disabled then
+                Library:SafeCallback(Toggle.Callback, Toggle.Value)
+                Library:SafeCallback(Toggle.Changed, Toggle.Value)
+            end
+
+            Library:UpdateDependencyBoxes()
+            Library:UpdateDependencyGroupboxes()
+        end
+
+        function Toggle:SetVisible(Visibility)
+            Toggle.Visible = Visibility
+
+            ToggleOuter.Visible = Toggle.Visible
+            if Blank then Blank.Visible = Toggle.Visible end
+
+            Groupbox:Resize()
+        end
+
+        function Toggle:SetDisabled(Disabled)
+            Toggle.Disabled = Disabled
+
+            if Tooltip then
+                Tooltip.Disabled = Disabled
+            end
+
+            Toggle:Display()
+        end
+
+        function Toggle:SetText(Text)
+            if typeof(Text) == "string" then
+                Toggle.Text = Text
+                ToggleLabel.Text = Toggle.Text
+            end
+        end
+
+        ToggleRegion.InputBegan:Connect(function(Input)
+            if Toggle.Disabled then
+                return
+            end
+
+            if (Input.UserInputType == Enum.UserInputType.MouseButton1 and not Library:MouseIsOverOpenedFrame()) or Input.UserInputType == Enum.UserInputType.Touch then
+                for _, Addon in next, Toggle.Addons do
+                    if Library:MouseIsOverFrame(Addon.DisplayFrame) then return end
+                end
+
+                Toggle:SetValue(not Toggle.Value) -- Why was it not like this from the start?
+                Library:AttemptSave()
+            end
+        end)
+
+        if Toggle.Risky == true then
+            Library:RemoveFromRegistry(ToggleLabel)
+
+            ToggleLabel.TextColor3 = Library.RiskColor
+            Library:AddToRegistry(ToggleLabel, { TextColor3 = "RiskColor" })
+        end
+
+        Toggle:Display()
+        Blank = Groupbox:AddBlank(Info.BlankSize or 5 + 2, Toggle.Visible)
+        Groupbox:Resize()
+
+        Toggle.TextLabel = ToggleLabel
+        Toggle.Container = Container
+        setmetatable(Toggle, BaseAddons)
+
+        Toggle.Default = Toggle.Value
+
+        table.insert(Groupbox.Elements, Toggle)
+        Toggles[Idx] = Toggle
+
+        Library:UpdateDependencyBoxes()
+        Library:UpdateDependencyGroupboxes()
+
+        return Toggle
+    end
+
+    function BaseGroupboxFuncs:AddSlider(Idx, Info)
+        assert(Info.Default,    string.format("AddSlider (IDX: %s): Missing default value.", tostring(Idx)))
+        assert(Info.Text,       string.format("AddSlider (IDX: %s): Missing slider te
