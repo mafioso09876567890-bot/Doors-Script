@@ -1,0 +1,436 @@
+--[[
+MIT License
+
+Copyright (c) 2021 violin-suzutsuki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+]]
+
+local cloneref = (cloneref or clonereference or function(instance: any)
+	return instance
+end)
+local InputService: UserInputService = cloneref(game:GetService("UserInputService"))
+local TextService: TextService = cloneref(game:GetService("TextService"))
+local CoreGui: CoreGui = cloneref(game:GetService("CoreGui"))
+local Teams: Teams = cloneref(game:GetService("Teams"))
+local Players: Players = cloneref(game:GetService("Players"))
+local RunService: RunService = cloneref(game:GetService("RunService"))
+local TweenService: TweenService = cloneref(game:GetService("TweenService"))
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local Mouse = cloneref(LocalPlayer:GetMouse())
+
+local DrawingLib = { drawing_replaced = true, new = function(...) error("Drawing is not supported.") end }
+local IsBadDrawingLib = false
+
+if typeof(getgenv) == "function" and typeof(getgenv().Drawing) == "table" then
+    DrawingLib = getgenv().Drawing
+end
+
+local setclipboard = setclipboard or nil
+local getgenv = getgenv or function()
+	return shared
+end
+local ProtectGui = protectgui or (syn and syn.protect_gui) or function() end
+local GetHUI = gethui or function()
+	return CoreGui
+end
+
+local assert = function(condition, errorMessage)
+	if not condition then
+		error(if errorMessage then errorMessage else "assert failed", 3)
+	end
+end
+
+local function SafeParentUI(Instance: Instance, Parent: Instance | () -> Instance)
+	local success, _error = pcall(function()
+		if not Parent then
+			Parent = CoreGui
+		end
+
+		local DestinationParent
+		if typeof(Parent) == "function" then
+			DestinationParent = Parent()
+		else
+			DestinationParent = Parent
+		end
+
+		Instance.Parent = DestinationParent
+	end)
+
+	if not (success and Instance.Parent) then
+		Instance.Parent = LocalPlayer:WaitForChild("PlayerGui", math.huge)
+	end
+end
+
+local function ParentUI(UI: Instance, SkipHiddenUI: boolean?)
+	if SkipHiddenUI then
+		SafeParentUI(UI, CoreGui)
+		return
+	end
+
+	pcall(ProtectGui, UI)
+	SafeParentUI(UI, GetHUI)
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+ScreenGui.DisplayOrder = 999
+ScreenGui.ResetOnSpawn = false
+ParentUI(ScreenGui)
+
+local ModalElement = Instance.new("TextButton")
+ModalElement.BackgroundTransparency = 1
+ModalElement.Modal = false
+ModalElement.Size = UDim2.fromScale(0, 0)
+ModalElement.AnchorPoint = Vector2.zero
+ModalElement.Text = ""
+ModalElement.ZIndex = -999
+ModalElement.Parent = ScreenGui
+
+local LibraryMainOuterFrame = nil
+
+local Toggles = {}
+local Options = {}
+local Labels = {}
+local Buttons = {}
+local Tooltips = {}
+local Dialogues = {}
+
+-- https://github.com/deividcomsono/Obsidian/blob/main/Library.lua#L30
+local BaseURL = "https://raw.githubusercontent.com/mstudio45/LinoriaLib/refs/heads/main/"
+local CustomImageManager = {}
+local CustomImageManagerAssets = {
+    Cursor = {
+        RobloxId = 9619665977,
+        Path = "LinoriaLib/assets/Cursor.png",
+        URL = BaseURL .. "assets/Cursor.png",
+
+        Id = nil,
+    },
+
+    DropdownArrow = {
+        RobloxId = 6282522798,
+        Path = "LinoriaLib/assets/DropdownArrow.png",
+        URL = BaseURL .. "assets/DropdownArrow.png",
+
+        Id = nil,
+    },
+
+    Checker = {
+        RobloxId = 12977615774,
+        Path = "LinoriaLib/assets/Checker.png",
+        URL = BaseURL .. "assets/Checker.png",
+
+        Id = nil,
+    },
+
+    CheckerLong = {
+        RobloxId = 12978095818,
+        Path = "LinoriaLib/assets/CheckerLong.png",
+        URL = BaseURL .. "assets/CheckerLong.png",
+
+        Id = nil,
+    },
+
+    SaturationMap = {
+        RobloxId = 4155801252,
+        Path = "LinoriaLib/assets/SaturationMap.png",
+        URL = BaseURL .. "assets/SaturationMap.png",
+
+        Id = nil,
+    }
+}
+do
+    local function RecursiveCreatePath(Path: string, IsFile: boolean?)
+        if not isfolder or not makefolder then
+            return
+        end
+
+        local Segments = Path:split("/")
+        local TraversedPath = ""
+
+        if IsFile then
+            table.remove(Segments, #Segments)
+        end
+
+        for _, Segment in ipairs(Segments) do
+            if not isfolder(TraversedPath .. Segment) then
+                makefolder(TraversedPath .. Segment)
+            end
+
+            TraversedPath = TraversedPath .. Segment .. "/"
+        end
+
+        return TraversedPath
+    end
+
+    function CustomImageManager.AddAsset(AssetName: string, RobloxAssetId: number, URL: string, ForceRedownload: boolean?)
+        if CustomImageManagerAssets[AssetName] ~= nil then
+            error(string.format("Asset %q already exists", AssetName))
+        end
+
+        assert(typeof(RobloxAssetId) == "number", "RobloxAssetId must be a number")
+
+        CustomImageManagerAssets[AssetName] = {
+            RobloxId = RobloxAssetId,
+            Path = string.format("Obsidian/custom_assets/%s", AssetName),
+            URL = URL,
+
+            Id = nil,
+        }
+
+        CustomImageManager.DownloadAsset(AssetName, ForceRedownload)
+    end
+
+    function CustomImageManager.GetAsset(AssetName: string)
+        if not CustomImageManagerAssets[AssetName] then
+            return nil
+        end
+
+        local AssetData = CustomImageManagerAssets[AssetName]
+        if AssetData.Id then
+            return AssetData.Id
+        end
+
+        local AssetID = string.format("rbxassetid://%s", AssetData.RobloxId)
+
+        if getcustomasset then
+            local Success, NewID = pcall(getcustomasset, AssetData.Path)
+
+            if Success and NewID then
+                AssetID = NewID
+            end
+        end
+
+        AssetData.Id = AssetID
+        return AssetID
+    end
+
+    function CustomImageManager.DownloadAsset(AssetName: string, ForceRedownload: boolean?)
+        if not getcustomasset or not writefile or not isfile then
+            return false, "missing functions"
+        end
+
+        local AssetData = CustomImageManagerAssets[AssetName]
+
+        RecursiveCreatePath(AssetData.Path, true)
+
+        if ForceRedownload ~= true and isfile(AssetData.Path) then
+            return true, nil
+        end
+
+        local success, errorMessage = pcall(function()
+            writefile(AssetData.Path, game:HttpGet(AssetData.URL))
+        end)
+
+        return success, errorMessage
+    end
+
+    for AssetName, _ in CustomImageManagerAssets do
+        CustomImageManager.DownloadAsset(AssetName)
+    end
+end
+
+local DPIScale = 1;
+local Library = {
+    Registry = {};
+    RegistryMap = {};
+    HudRegistry = {};
+
+    -- colors and font --
+    FontColor = Color3.fromRGB(248, 244, 255);
+    MainColor = Color3.fromRGB(35, 25, 49);
+    BackgroundColor = Color3.fromRGB(23, 16, 34);
+
+    AccentColor = Color3.fromRGB(174, 113, 255);
+    DisabledAccentColor = Color3.fromRGB(142, 124, 162);
+
+    OutlineColor = Color3.fromRGB(91, 67, 118);
+    DisabledOutlineColor = Color3.fromRGB(75, 62, 89);
+
+    DisabledTextColor = Color3.fromRGB(174, 163, 190);
+
+    RiskColor = Color3.fromRGB(255, 50, 50);
+
+    Black = Color3.new(0, 0, 0);
+    Font = Enum.Font.Code,
+
+    -- frames --
+    OpenedFrames = {};
+    DependencyBoxes = {};
+    DependencyGroupboxes = {};
+
+    -- signals --
+    UnloadSignals = {};
+    Signals = {};
+
+    -- gui --
+    ActiveTab = nil;
+    TotalTabs = 0;
+
+    ScreenGui = ScreenGui;
+    KeybindFrame = nil;
+    KeybindContainer = nil;
+    Window = { Holder = nil; Tabs = {}; };
+
+    -- variables --
+    VideoLink = "";
+    
+    Toggled = false;
+    ToggleKeybind = nil;
+
+    IsMobile = false;
+    DevicePlatform = Enum.Platform.None;
+
+    CanDrag = true;
+    CantDragForced = false;
+
+    Unloaded = false;
+
+    -- notification --
+    Notify = nil;
+    NotifySide = "Left";
+    ShowCustomCursor = true;
+    ShowToggleFrameInKeybinds = true;
+    NotifyOnError = false; -- true = Library:Notify for SafeCallback (still warns in the developer console)
+
+    -- addons --
+    SaveManager = nil;
+    ThemeManager = nil;
+
+    -- for better usage --
+    Toggles = Toggles;
+    Options = Options;
+    Labels = Labels;
+    Buttons = Buttons;
+    Dialogues = Dialogues;
+    ActiveDialog = nil;
+
+    ImageManager = CustomImageManager;
+    ShowCursorBinding = string.sub(tostring({}), 10);
+}
+
+if RunService:IsStudio() then
+   Library.IsMobile = InputService.TouchEnabled and not InputService.MouseEnabled 
+else
+    pcall(function() Library.DevicePlatform = InputService:GetPlatform() end) -- For safety so the UI library doesn't error.
+    Library.IsMobile = (Library.DevicePlatform == Enum.Platform.Android or Library.DevicePlatform == Enum.Platform.IOS)
+end
+
+Library.MinSize = if Library.IsMobile then Vector2.new(550, 200) else Vector2.new(550, 300)
+
+--// Functions \\--
+local function ApplyDPIScale(Position)
+    return UDim2.new(Position.X.Scale, Position.X.Offset * DPIScale, Position.Y.Scale, Position.Y.Offset * DPIScale)
+end
+
+local function ApplyTextScale(TextSize)
+    return TextSize * DPIScale
+end
+
+local function GetTableSize(t)
+    local n = 0
+    for _, _ in pairs(t) do
+        n = n + 1
+    end
+    return n
+end
+
+local function GetPlayers(ExcludeLocalPlayer, ReturnInstances)
+    local PlayerList = Players:GetPlayers()
+
+    if ExcludeLocalPlayer then
+        local Idx = table.find(PlayerList, LocalPlayer)
+
+        if Idx then
+            table.remove(PlayerList, Idx)
+        end
+    end
+
+    table.sort(PlayerList, function(Player1, Player2)
+        return Player1.Name:lower() < Player2.Name:lower()
+    end)
+
+    if ReturnInstances == true then
+        return PlayerList
+    end
+
+    local FixedPlayerList = {}
+    for _, player in next, PlayerList do
+        FixedPlayerList[#FixedPlayerList + 1] = player.Name
+    end
+
+    return FixedPlayerList
+end
+
+local function GetTeams(ReturnInstances)
+    local TeamList = Teams:GetTeams()
+
+    table.sort(TeamList, function(Team1, Team2)
+        return Team1.Name:lower() < Team2.Name:lower()
+    end)
+
+    if ReturnInstances == true then
+        return TeamList
+    end
+
+    local FixedTeamList = {}
+    for _, team in next, TeamList do
+        FixedTeamList[#FixedTeamList + 1] = team.Name
+    end
+
+    return FixedTeamList
+end
+
+local function Trim(Text: string)
+    return Text:match("^%s*(.-)%s*$")
+end
+
+--// Icon Module \\--
+type Icon = {
+    Url: string,
+    Id: number,
+    IconName: string,
+    ImageRectOffset: Vector2,
+    ImageRectSize: Vector2,
+}
+
+type IconModule = {
+    Icons: { string },
+    GetAsset: (Name: string) -> Icon?,
+}
+
+local FetchIcons, Icons = pcall(function()
+    return (loadstring(
+        game:HttpGet("https://raw.githubusercontent.com/mstudio45/lucide-roblox-direct/refs/heads/main/source.lua")
+    ) :: () -> IconModule)()
+end)
+
+function IsValidCustomIcon(Icon: string)
+    return typeof(Icon) == "string"
+        and (Icon:match("rbxasset") or Icon:match("roblox%.com/asset/%?id=") or Icon:match("rbxthumb://type="))
+end
+
+function Library:GetIcon(IconName: string)
+    if not FetchIcons or not Icons then
+        return
+    end
+
+    local Success, Icon = pcall(Icons.GetAsset, IconName)
