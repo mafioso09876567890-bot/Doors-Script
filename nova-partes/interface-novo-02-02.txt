@@ -1,0 +1,138 @@
+   if not Dragging and Library:MouseIsOverFrame(Instance, Input) and (IsMainWindow == true and (Library.CanDrag == true and Library.Window.Holder.Visible == true) or true) then
+                DraggingInput = Input
+                local TouchPosition = Vector2.new(Input.Position.X, Input.Position.Y)
+                DraggingStart = TouchPosition
+                StartPosition = Instance.Position
+
+                -- Compare screen-space touch coordinates with the panel origin,
+                -- so only the top title bar starts a drag and content stays scrollable.
+                local OffsetPos = TouchPosition - Instance.AbsolutePosition
+                if OffsetPos.Y > (Cutoff or 40) then
+                    Dragging = false
+                    return
+                end
+
+                Dragging = true
+            end
+        end)
+        InputService.TouchMoved:Connect(function(Input)
+            if IsMainWindow == true and Library.CantDragForced == true then
+                Dragging = false
+                return
+            end
+
+            if Input == DraggingInput and Dragging and (IsMainWindow == true and (Library.CanDrag == true and Library.Window.Holder.Visible == true) or true) then
+                local TouchPosition = Vector2.new(Input.Position.X, Input.Position.Y)
+                local OffsetPos = TouchPosition - DraggingStart
+
+                Instance.Position = UDim2.new(
+                    StartPosition.X.Scale,
+                    StartPosition.X.Offset + OffsetPos.X,
+                    StartPosition.Y.Scale,
+                    StartPosition.Y.Offset + OffsetPos.Y
+                )
+            end
+        end)
+        InputService.TouchEnded:Connect(function(Input)
+            if Input == DraggingInput then 
+                Dragging = false
+            end
+        end)
+    end
+end
+
+function Library:MakeDraggableUsingParent(Instance, Parent, Cutoff, IsMainWindow)
+    Instance.Active = true
+
+    if Library.IsMobile == false then
+        Instance.InputBegan:Connect(function(Input)
+            if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+                if IsMainWindow == true and Library.CantDragForced == true then
+                    return
+                end
+  
+                local ObjPos = Vector2.new(
+                    Mouse.X - Parent.AbsolutePosition.X,
+                    Mouse.Y - Parent.AbsolutePosition.Y
+                )
+
+                if ObjPos.Y > (Cutoff or 40) then
+                    return
+                end
+
+                while InputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) do
+                    Parent.Position = UDim2.new(
+                        0,
+                        Mouse.X - ObjPos.X + (Parent.Size.X.Offset * Parent.AnchorPoint.X),
+                        0,
+                        Mouse.Y - ObjPos.Y + (Parent.Size.Y.Offset * Parent.AnchorPoint.Y)
+                    )
+
+                    RunService.RenderStepped:Wait()
+                end
+            end
+        end)
+    else  
+        Library:MakeDraggable(Parent, Cutoff, IsMainWindow)
+    end
+end
+
+function Library:MakeResizable(Instance, MinSize)
+    if Library.IsMobile then
+        return
+    end
+
+    Instance.Active = true
+    
+    local ResizerImage_Size = 25 * DPIScale
+    local ResizerImage_HoverTransparency = 0.5
+
+    local Resizer = Library:Create("Frame", {
+        SizeConstraint = Enum.SizeConstraint.RelativeXX;
+        BackgroundColor3 = Color3.new(0, 0, 0);
+        BackgroundTransparency = 1;
+        BorderSizePixel = 0;
+        Size = UDim2.new(0, 30, 0, 30);
+        Position = UDim2.new(1, -30, 1, -30);
+        Visible = true;
+        ClipsDescendants = true;
+        ZIndex = 1;
+        Parent = Instance;--Library.ScreenGui;
+    })
+
+    local ResizerImage = Library:Create("ImageButton", {
+        BackgroundColor3 = Library.AccentColor;
+        BackgroundTransparency = 1;
+        BorderSizePixel = 0;
+        Size = UDim2.new(2, 0, 2, 0);
+        Position = UDim2.new(1, -30, 1, -30);
+        ZIndex = 2;
+        Parent = Resizer;
+    })
+
+    local ResizerImageUICorner = Library:Create("UICorner", {
+        CornerRadius = UDim.new(0.5, 0);
+        Parent = ResizerImage;
+    })
+
+    Library:AddToRegistry(ResizerImage, { BackgroundColor3 = "AccentColor"; })
+
+    Resizer.Size = UDim2.fromOffset(ResizerImage_Size, ResizerImage_Size)
+    Resizer.Position = UDim2.new(1, -ResizerImage_Size, 1, -ResizerImage_Size)
+    MinSize = MinSize or Library.MinSize
+
+    local OffsetPos
+    Resizer.Parent = Instance
+
+    local function FinishResize(Transparency)
+        ResizerImage.Position = UDim2.new()
+        ResizerImage.Size = UDim2.new(2, 0, 2, 0)
+        ResizerImage.Parent = Resizer
+        ResizerImage.BackgroundTransparency = Transparency
+        ResizerImageUICorner.Parent = ResizerImage
+        OffsetPos = nil
+    end
+
+    ResizerImage.MouseButton1Down:Connect(function()
+        if not OffsetPos then
+            OffsetPos = Vector2.new(Mouse.X - (Instance.Absolu
