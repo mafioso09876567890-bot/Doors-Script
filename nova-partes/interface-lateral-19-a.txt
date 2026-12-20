@@ -1,0 +1,167 @@
+        ColorSequenceKeypoint.new(0, Library:GetDarkerColor(Library.MainColor)),
+                ColorSequenceKeypoint.new(1, Library.MainColor),
+            });
+            Rotation = -90;
+            Parent = InnerFrame;
+        })
+
+        Library:AddToRegistry(Gradient, {
+            Color = function()
+                return ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Library:GetDarkerColor(Library.MainColor)),
+                    ColorSequenceKeypoint.new(1, Library.MainColor),
+                })
+            end
+        })
+
+        local ExtraWidth = 0
+        local TextPosition = Side == "left" and UDim2.new(0, 4, 0, 0) or UDim2.new(1, -4, 0, 0)
+        local TextSizeOffsetX = -4
+        local TextSizeOffsetY = 0
+
+        local IconLabel
+        if Data.Icon then
+            local ParsedIcon = Library:GetCustomIcon(Data.Icon)
+            if ParsedIcon then
+                ExtraWidth = ExtraWidth + 20
+                TextSizeOffsetX = TextSizeOffsetX - 20
+                TextSizeOffsetY = TextSizeOffsetY - 2
+
+                if Side == "left" then
+                    TextPosition = UDim2.new(0, 24, 0, 0)
+                end
+
+                IconLabel = Library:Create("ImageLabel", {
+                    BackgroundTransparency = 1,
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    Position = if Side == "left" then UDim2.new(0, 6, 0.5, 0) else UDim2.new(0, 4, 0.5, 0),
+                    Size = UDim2.fromOffset(14, 14),
+                    Image = ParsedIcon.Url,
+                    ImageColor3 = Data.IconColor or Library.FontColor,
+                    ImageRectOffset = ParsedIcon.ImageRectOffset,
+                    ImageRectSize = ParsedIcon.ImageRectSize,
+                    ZIndex = 11004,
+                    Parent = InnerFrame,
+                })
+                
+                if not Data.IconColor then
+                    Library:AddToRegistry(IconLabel, {
+                        ImageColor3 = "FontColor";
+                    }, true)
+                end
+                
+                if Side == "right" then
+                    TextPosition = UDim2.new(1, -8, 0, 0)
+                end
+            end
+        end
+
+        local NotifyLabel = Library:CreateLabel({
+            AnchorPoint = Side == "left" and Vector2.new(0, 0) or Vector2.new(1, 0);
+            Position = TextPosition;
+            Size = UDim2.new(1, TextSizeOffsetX, 1, TextSizeOffsetY);
+            Text = (Data.Title == "" and "" or "[" .. Data.Title .. "] ") .. tostring(Data.Description);
+            TextXAlignment = Side == "left" and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right;
+            TextSize = 14;
+            ZIndex = 11003;
+            RichText = true;
+            Parent = InnerFrame;
+        })
+
+        local SideColor = Library:Create("Frame", {
+            AnchorPoint = Side == "left" and Vector2.new(0, 0) or Vector2.new(1, 0);
+            Position = Side == "left" and UDim2.new(0, -1, 0, -1) or UDim2.new(1, -1, 0, -1);
+            BackgroundColor3 = Library.AccentColor;
+            BorderSizePixel = 0;
+            Size = UDim2.new(0, 3, 1, 2);
+            ZIndex = 11004;
+            Parent = NotifyOuter;
+        })
+
+        Library:AddToRegistry(SideColor, {
+            BackgroundColor3 = "AccentColor";
+        }, true)
+
+        function Data:Resize()
+            XSize, YSize = Library:GetTextBounds(NotifyLabel.Text, Library.Font, 14)
+            YSize = YSize + 7
+            
+            pcall(NotifyOuter.TweenSize, NotifyOuter, UDim2.new(0, XSize * DPIScale + 8 + 4 + ExtraWidth, 0, YSize), "Out", "Quad", 0.4, true)
+        end
+
+        function Data:ChangeTitle(NewText)
+            NewText = NewText == nil and "" or tostring(NewText)
+            Data.Title = NewText
+            NotifyLabel.Text = (Data.Title == "" and "" or "[" .. Data.Title .. "] ") .. tostring(Data.Description)
+            Data:Resize()
+        end
+
+        function Data:ChangeDescription(NewText)
+            if NewText == nil then return end
+            NewText = tostring(NewText)
+            Data.Description = NewText
+            NotifyLabel.Text = (Data.Title == "" and "" or "[" .. Data.Title .. "] ") .. tostring(Data.Description)
+            Data:Resize()
+        end
+
+        function Data:ChangeStep(...)
+        end
+
+        function Data:Destroy()
+            Data.Destroyed = true
+
+            if typeof(Data.Time) == "Instance" then
+                pcall(Data.Time.Destroy, Data.Time)
+            end
+            
+            if DeleteConnection then
+                DeleteConnection:Disconnect()
+            end
+
+            pcall(NotifyOuter.TweenSize, NotifyOuter, UDim2.new(0, 0, 0, YSize), "Out", "Quad", 0.4, true)
+            task.wait(0.4)
+            NotifyOuter:Destroy()
+        end
+
+        Data:Resize()
+
+        if Data.SoundId then
+            Library:Create("Sound", {
+                SoundId = "rbxassetid://" .. tostring(Data.SoundId):gsub("rbxassetid://", "");
+                Volume = 3;
+                PlayOnRemove = true;
+                Parent = game:GetService("SoundService");
+            }):Destroy()
+        end
+
+        NotifyOuter.Visible = true
+        pcall(NotifyOuter.TweenSize, NotifyOuter, UDim2.new(0, XSize * DPIScale + 8 + 4 + ExtraWidth, 0, YSize), "Out", "Quad", 0.4, true)
+
+        task.delay(0.4, function()
+            if Data.Persist then
+                return
+            elseif typeof(Data.Time) == "Instance" then
+                repeat
+                    task.wait()
+                until DeletedInstance or Data.Destroyed
+            else
+                task.wait(Data.Time or 5)
+            end
+
+            if not Data.Destroyed then
+                Data:Destroy()
+            end
+        end)
+
+        return Data
+    end
+end
+
+--// Window \\--
+function Library:CreateWindow(...)
+    local Arguments = { ... }
+    local WindowInfo = Templates.Window
+
+    if typeof(Arguments[1]) == "table" then
+        WindowInfo = Library:Validate(Arguments[1], Templates.Window)
+    else
