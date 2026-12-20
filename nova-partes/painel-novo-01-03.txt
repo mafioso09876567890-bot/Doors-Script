@@ -1,0 +1,136 @@
+rue
+    self._standardGeneration += 1
+    self._rushGeneration += 1
+    self:_cancelTween("rush")
+    if self._screen then
+        self._screen:Destroy()
+        self._screen = nil
+    end
+    self._seen = nil
+end
+
+return MonsterAlert
+
+        end)()
+        return AlertModule.new(LocalPlayer:WaitForChild("PlayerGui"))
+    end)
+    if ok then MonsterAlert = result end
+end
+
+local LibraryName = 'Nova Hub'
+repeat task.wait() until LocalPlayer.Character
+-- Os complementos continuam usando a Linoria original; a interface é a versão personalizada.
+local repo = 'https://raw.githubusercontent.com/mstudio45/LinoriaLib/main/'
+local Library = loadstring(game:HttpGet('https://raw.githubusercontent.com/mafioso09876567890-bot/Doors-Script/main/nova-linoria-completo.lua'))()
+task.wait()
+local ThemeManager, SaveManager
+pcall(function() ThemeManager = loadstring(game:HttpGet(repo .. 'addons/ThemeManager.lua'))() end)
+-- Impede que o tema padrão salvo substitua o roxo ao montar o painel.
+if ThemeManager and ThemeManager.BuiltInThemes and ThemeManager.BuiltInThemes.Default then
+    local purple = {
+        FontColor = Library.FontColor:ToHex(),
+        MainColor = Library.MainColor:ToHex(),
+        AccentColor = Library.AccentColor:ToHex(),
+        BackgroundColor = Library.BackgroundColor:ToHex(),
+        OutlineColor = Library.OutlineColor:ToHex(),
+    }
+    ThemeManager.BuiltInThemes.Default[2] = purple
+    ThemeManager.LoadDefault = function(self)
+        self.Library.Options.ThemeManager_ThemeList:SetValue('Default')
+        for name, hex in pairs(purple) do
+            local color = Color3.fromHex(hex)
+            self.Library[name] = color
+            if self.Library.Options[name] then
+                self.Library.Options[name]:SetValueRGB(color)
+            end
+        end
+        self:ThemeUpdate()
+    end
+end
+pcall(function() SaveManager = loadstring(game:HttpGet(repo .. 'addons/SaveManager.lua'))() end)
+local ESPLibrary = loadstring(game:HttpGet("https://raw.githubusercontent.com/TheHunterSolo1/Scripts/main/ESPLibrary"))() 
+local HttpService = game:GetService("HttpService")
+if SaveManager then
+local oldSave = SaveManager.Save
+SaveManager.Save = function(self, name)
+if Library.KeybindFrame then
+local pos = Library.KeybindFrame.Position
+local data = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+getgenv().NovaHub_KeybindPos = data
+pcall(function()
+if writefile and self.Folder then
+writefile(self.Folder .. '/settings/' .. name .. '_keybindpos.json', HttpService:JSONEncode(data))
+end
+end)
+end
+return oldSave(self, name)
+end
+local oldLoad = SaveManager.Load
+SaveManager.Load = function(self, name)
+local result = oldLoad(self, name)
+pcall(function()
+if isfile and self.Folder and isfile(self.Folder .. '/settings/' .. name .. '_keybindpos.json') then
+local data = HttpService:JSONDecode(readfile(self.Folder .. '/settings/' .. name .. '_keybindpos.json'))
+if data and Library.KeybindFrame then
+Library.KeybindFrame.Position = UDim2.new(data[1], data[2], data[3], data[4])
+getgenv().NovaHub_KeybindPos = data
+end
+end
+end)
+return result
+end
+end
+local Options = Library.Options
+local Toggles = Library.Toggles
+local Connections = {}
+local Window = Library:CreateWindow({
+Title = LibraryName,
+Center = true,
+ToggleKeybind = Enum.KeyCode.RightControl,
+AutoShow = true,
+NotifySide = "Right",
+ShowCustomCursor = true,
+})
+if Library.KeybindFrame then
+if getgenv().NovaHub_KeybindPos then
+local p = getgenv().NovaHub_KeybindPos
+Library.KeybindFrame.Position = UDim2.new(p[1], p[2], p[3], p[4])
+end
+table.insert(Connections, Library.KeybindFrame:GetPropertyChangedSignal("Position"):Connect(function()
+local pos = Library.KeybindFrame.Position
+getgenv().NovaHub_KeybindPos = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+end))
+end
+local Notifying = "Library"
+local PlaySound = true
+local function Notify(txt, duration)
+Library:Notify(txt, duration)
+if PlaySound then
+local Sound = Instance.new("Sound", game:GetService("SoundService"))
+Sound.SoundId = "rbxassetid://101511361468852"
+Sound.PlaybackSpeed = 0.77
+Sound.Volume = 2
+Sound:Play()
+game:GetService("Debris"):AddItem(Sound, 3)
+end
+end
+local LocalESPRecords = {}
+local function GetESPAdornee(object)
+if not object then return nil end
+if object:IsA("Model") or object:IsA("BasePart") then return object end
+return object:FindFirstChildWhichIsA("BasePart", true)
+end
+local function CreateDoorNumber(adornee, number, color)
+local target = adornee:IsA("Model") and (adornee.PrimaryPart or adornee:FindFirstChildWhichIsA("BasePart", true)) or adornee
+if not target or not target:IsA("BasePart") then return nil end
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+if not playerGui then return nil end
+local gui = Instance.new("BillboardGui")
+gui.Name = "NovaDoorNumber3D"
+gui.Adornee = target
+gui.AlwaysOnTop = true
+gui.LightInfluence = 0
+gui.Size = UDim2.fromOffset(55, 24)
+gui.StudsOffsetWorldSpace = Vector3.new(0, target.Size.Y * 0.3, 0)
+gui.Parent = playerGui
+local label = Instance.ne

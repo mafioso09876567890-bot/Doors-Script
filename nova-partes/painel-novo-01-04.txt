@@ -1,0 +1,43 @@
+w("TextLabel")
+label.Name = "DoorNumber"
+label.Size = UDim2.fromScale(1, 1)
+label.BackgroundTransparency = 1
+label.Text = number
+label.TextColor3 = color
+label.TextStrokeTransparency = 0
+label.TextScaled = true
+label.Font = Enum.Font.GothamBlack
+label.Parent = gui
+return gui
+end
+function AddESP(part,txt,color,isDoorNumber)
+if not part or not color then return end
+local data = LocalESPRecords[part]
+if not data then
+local adornee = GetESPAdornee(part)
+if not adornee then return end
+local highlight = Instance.new("Highlight")
+highlight.Name = "NovaESP3D"
+highlight.Adornee = adornee
+highlight.FillColor = color
+highlight.OutlineColor = color
+highlight.FillTransparency = 0.78
+highlight.OutlineTransparency = 0
+highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+highlight.Parent = workspace
+data = { highlight = highlight, refs = 0, numberRefs = 0, gui = nil }
+LocalESPRecords[part] = data
+else
+ data.highlight.FillColor = color
+ data.highlight.OutlineColor = color
+end
+data.refs = data.refs + 1
+if isDoorNumber and type(txt) == "string" and txt:match("^%d+$") then
+ data.numberRefs = data.numberRefs + 1
+ if not data.gui then data.gui = CreateDoorNumber(data.highlight.Adornee, txt, color) end
+end
+end
+function RemoveESP(part, isDoorNumber)
+local data = part and LocalESPRecords[part]
+if not data then return end
+data.refs = m
