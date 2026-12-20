@@ -1,0 +1,185 @@
+"/")
+        local TraversedPath = ""
+
+        if IsFile then
+            table.remove(Segments, #Segments)
+        end
+
+        for _, Segment in ipairs(Segments) do
+            if not isfolder(TraversedPath .. Segment) then
+                makefolder(TraversedPath .. Segment)
+            end
+
+            TraversedPath = TraversedPath .. Segment .. "/"
+        end
+
+        return TraversedPath
+    end
+
+    function CustomImageManager.AddAsset(AssetName: string, RobloxAssetId: number, URL: string, ForceRedownload: boolean?)
+        if CustomImageManagerAssets[AssetName] ~= nil then
+            error(string.format("Asset %q already exists", AssetName))
+        end
+
+        assert(typeof(RobloxAssetId) == "number", "RobloxAssetId must be a number")
+
+        CustomImageManagerAssets[AssetName] = {
+            RobloxId = RobloxAssetId,
+            Path = string.format("Obsidian/custom_assets/%s", AssetName),
+            URL = URL,
+
+            Id = nil,
+        }
+
+        CustomImageManager.DownloadAsset(AssetName, ForceRedownload)
+    end
+
+    function CustomImageManager.GetAsset(AssetName: string)
+        if not CustomImageManagerAssets[AssetName] then
+            return nil
+        end
+
+        local AssetData = CustomImageManagerAssets[AssetName]
+        if AssetData.Id then
+            return AssetData.Id
+        end
+
+        local AssetID = string.format("rbxassetid://%s", AssetData.RobloxId)
+
+        if getcustomasset then
+            local Success, NewID = pcall(getcustomasset, AssetData.Path)
+
+            if Success and NewID then
+                AssetID = NewID
+            end
+        end
+
+        AssetData.Id = AssetID
+        return AssetID
+    end
+
+    function CustomImageManager.DownloadAsset(AssetName: string, ForceRedownload: boolean?)
+        if not getcustomasset or not writefile or not isfile then
+            return false, "missing functions"
+        end
+
+        local AssetData = CustomImageManagerAssets[AssetName]
+
+        RecursiveCreatePath(AssetData.Path, true)
+
+        if ForceRedownload ~= true and isfile(AssetData.Path) then
+            return true, nil
+        end
+
+        local success, errorMessage = pcall(function()
+            writefile(AssetData.Path, game:HttpGet(AssetData.URL))
+        end)
+
+        return success, errorMessage
+    end
+
+    for AssetName, _ in CustomImageManagerAssets do
+        CustomImageManager.DownloadAsset(AssetName)
+    end
+end
+
+local DPIScale = 1;
+local Library = {
+    Registry = {};
+    RegistryMap = {};
+    HudRegistry = {};
+
+    -- colors and font --
+    FontColor = Color3.fromRGB(242, 230, 250);
+    MainColor = Color3.fromRGB(43, 25, 54);
+    BackgroundColor = Color3.fromRGB(31, 18, 40);
+
+    AccentColor = Color3.fromRGB(107, 48, 145);
+    DisabledAccentColor = Color3.fromRGB(133, 111, 146);
+
+    OutlineColor = Color3.fromRGB(169, 82, 211);
+    DisabledOutlineColor = Color3.fromRGB(79, 65, 88);
+
+    DisabledTextColor = Color3.fromRGB(174, 161, 184);
+
+    RiskColor = Color3.fromRGB(255, 82, 99);
+
+    Black = Color3.new(0, 0, 0);
+    Font = Enum.Font.Gotham,
+
+    -- frames --
+    OpenedFrames = {};
+    DependencyBoxes = {};
+    DependencyGroupboxes = {};
+
+    -- signals --
+    UnloadSignals = {};
+    Signals = {};
+
+    -- gui --
+    ActiveTab = nil;
+    TotalTabs = 0;
+
+    ScreenGui = ScreenGui;
+    KeybindFrame = nil;
+    KeybindContainer = nil;
+    Window = { Holder = nil; Tabs = {}; };
+
+    -- variables --
+    VideoLink = "";
+    
+    Toggled = false;
+    ToggleKeybind = nil;
+
+    IsMobile = false;
+    DevicePlatform = Enum.Platform.None;
+
+    CanDrag = true;
+    CantDragForced = false;
+
+    Unloaded = false;
+
+    -- notification --
+    Notify = nil;
+    NotifySide = "Left";
+    ShowCustomCursor = true;
+    ShowToggleFrameInKeybinds = true;
+    NotifyOnError = false; -- true = Library:Notify for SafeCallback (still warns in the developer console)
+
+    -- addons --
+    SaveManager = nil;
+    ThemeManager = nil;
+
+    -- for better usage --
+    Toggles = Toggles;
+    Options = Options;
+    Labels = Labels;
+    Buttons = Buttons;
+    Dialogues = Dialogues;
+    ActiveDialog = nil;
+
+    ImageManager = CustomImageManager;
+    ShowCursorBinding = string.sub(tostring({}), 10);
+}
+
+if RunService:IsStudio() then
+   Library.IsMobile = InputService.TouchEnabled and not InputService.MouseEnabled 
+else
+    pcall(function() Library.DevicePlatform = InputService:GetPlatform() end) -- For safety so the UI library doesn't error.
+    Library.IsMobile = (Library.DevicePlatform == Enum.Platform.Android or Library.DevicePlatform == Enum.Platform.IOS)
+end
+
+Library.MinSize = if Library.IsMobile then Vector2.new(300, 220) else Vector2.new(550, 300)
+
+--// Functions \\--
+local function ApplyDPIScale(Position)
+    return UDim2.new(Position.X.Scale, Position.X.Offset * DPIScale, Position.Y.Scale, Position.Y.Offset * DPIScale)
+end
+
+local function ApplyTextScale(TextSize)
+    return TextSize * DPIScale
+end
+
+local function GetTableSize(t)
+    local n = 0
+    for _, _ in pairs(t) do

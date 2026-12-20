@@ -1,0 +1,166 @@
+--[[
+MIT License
+
+Copyright (c) 2021 violin-suzutsuki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+]]
+
+local cloneref = (cloneref or clonereference or function(instance: any)
+	return instance
+end)
+local InputService: UserInputService = cloneref(game:GetService("UserInputService"))
+local TextService: TextService = cloneref(game:GetService("TextService"))
+local CoreGui: CoreGui = cloneref(game:GetService("CoreGui"))
+local Teams: Teams = cloneref(game:GetService("Teams"))
+local Players: Players = cloneref(game:GetService("Players"))
+local RunService: RunService = cloneref(game:GetService("RunService"))
+local TweenService: TweenService = cloneref(game:GetService("TweenService"))
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local Mouse = cloneref(LocalPlayer:GetMouse())
+
+local DrawingLib = { drawing_replaced = true, new = function(...) error("Drawing is not supported.") end }
+local IsBadDrawingLib = false
+
+if typeof(getgenv) == "function" and typeof(getgenv().Drawing) == "table" then
+    DrawingLib = getgenv().Drawing
+end
+
+local setclipboard = setclipboard or nil
+local getgenv = getgenv or function()
+	return shared
+end
+local ProtectGui = protectgui or (syn and syn.protect_gui) or function() end
+local GetHUI = gethui or function()
+	return CoreGui
+end
+
+local assert = function(condition, errorMessage)
+	if not condition then
+		error(if errorMessage then errorMessage else "assert failed", 3)
+	end
+end
+
+local function SafeParentUI(Instance: Instance, Parent: Instance | () -> Instance)
+	local success, _error = pcall(function()
+		if not Parent then
+			Parent = CoreGui
+		end
+
+		local DestinationParent
+		if typeof(Parent) == "function" then
+			DestinationParent = Parent()
+		else
+			DestinationParent = Parent
+		end
+
+		Instance.Parent = DestinationParent
+	end)
+
+	if not (success and Instance.Parent) then
+		Instance.Parent = LocalPlayer:WaitForChild("PlayerGui", math.huge)
+	end
+end
+
+local function ParentUI(UI: Instance, SkipHiddenUI: boolean?)
+	if SkipHiddenUI then
+		SafeParentUI(UI, CoreGui)
+		return
+	end
+
+	pcall(ProtectGui, UI)
+	SafeParentUI(UI, GetHUI)
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+ScreenGui.DisplayOrder = 999
+ScreenGui.ResetOnSpawn = false
+ParentUI(ScreenGui)
+
+local ModalElement = Instance.new("TextButton")
+ModalElement.BackgroundTransparency = 1
+ModalElement.Modal = false
+ModalElement.Size = UDim2.fromScale(0, 0)
+ModalElement.AnchorPoint = Vector2.zero
+ModalElement.Text = ""
+ModalElement.ZIndex = -999
+ModalElement.Parent = ScreenGui
+
+local LibraryMainOuterFrame = nil
+
+local Toggles = {}
+local Options = {}
+local Labels = {}
+local Buttons = {}
+local Tooltips = {}
+local Dialogues = {}
+
+-- https://github.com/deividcomsono/Obsidian/blob/main/Library.lua#L30
+local BaseURL = "https://raw.githubusercontent.com/mstudio45/LinoriaLib/refs/heads/main/"
+local CustomImageManager = {}
+local CustomImageManagerAssets = {
+    Cursor = {
+        RobloxId = 9619665977,
+        Path = "LinoriaLib/assets/Cursor.png",
+        URL = BaseURL .. "assets/Cursor.png",
+
+        Id = nil,
+    },
+
+    DropdownArrow = {
+        RobloxId = 6282522798,
+        Path = "LinoriaLib/assets/DropdownArrow.png",
+        URL = BaseURL .. "assets/DropdownArrow.png",
+
+        Id = nil,
+    },
+
+    Checker = {
+        RobloxId = 12977615774,
+        Path = "LinoriaLib/assets/Checker.png",
+        URL = BaseURL .. "assets/Checker.png",
+
+        Id = nil,
+    },
+
+    CheckerLong = {
+        RobloxId = 12978095818,
+        Path = "LinoriaLib/assets/CheckerLong.png",
+        URL = BaseURL .. "assets/CheckerLong.png",
+
+        Id = nil,
+    },
+
+    SaturationMap = {
+        RobloxId = 4155801252,
+        Path = "LinoriaLib/assets/SaturationMap.png",
+        URL = BaseURL .. "assets/SaturationMap.png",
+
+        Id = nil,
+    }
+}
+do
+    local function RecursiveCreatePath(Path: string, IsFile: boolean?)
+        if not isfolder or not makefolder then
+            return
+        end
+
+        local Segments = Path:split(
