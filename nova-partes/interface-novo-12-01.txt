@@ -1,0 +1,146 @@
+Label.Visible = Textbox.Visible
+            if Blank then Blank.Visible = Textbox.Visible end
+
+            Groupbox:Resize()
+        end
+
+        function Textbox:SetValue(Text)
+            if not Textbox.AllowEmpty and Trim(Text) == "" then
+                Text = Textbox.EmptyReset
+            end
+
+            if Info.MaxLength and #Text > Info.MaxLength then
+                Text = Text:sub(1, Info.MaxLength)
+            end
+
+            if Textbox.Numeric then
+                if #tostring(Text) > 0 and not tonumber(Text) then
+                    Text = Textbox.Value
+                end
+            end
+
+            Textbox.Value = Text
+            Box.Text = Text
+
+            if not Textbox.Disabled then
+                Library:SafeCallback(Textbox.Callback, Textbox.Value)
+                Library:SafeCallback(Textbox.Changed, Textbox.Value)
+            end
+        end
+
+        function Textbox:SetVisible(Visibility)
+            Textbox.Visible = Visibility
+
+            Textbox:Display()
+        end
+
+        function Textbox:SetDisabled(Disabled)
+            Textbox.Disabled = Disabled
+
+            Box.TextEditable = not Disabled
+            Box.ClearTextOnFocus = not Disabled and Info.ClearTextOnFocus
+
+            if TooltipTable then
+                TooltipTable.Disabled = Disabled
+            end
+
+            Textbox:UpdateColors()
+        end
+
+        if Textbox.Finished then
+            Box.FocusLost:Connect(function(enter)
+                if not enter then return end
+
+                Textbox:SetValue(Box.Text)
+                Library:AttemptSave()
+            end)
+        else
+            Box:GetPropertyChangedSignal("Text"):Connect(function()
+                Textbox:SetValue(Box.Text)
+                Library:AttemptSave()
+            end)
+        end
+
+        -- https://devforum.roblox.com/t/how-to-make-textboxes-follow-current-cursor-position/1368429/6
+        -- thank you nicemike40 :)
+
+        local function Update()
+            local PADDING = 2
+            local reveal = TextBoxContainer.AbsoluteSize.X
+
+            if not Box:IsFocused() or Box.TextBounds.X <= reveal - 2 * PADDING then
+                -- we aren't focused, or we fit so be normal
+                Box.Position = UDim2.new(0, PADDING, 0, 0)
+            else
+                -- we are focused and don't fit, so adjust position
+                local cursor = Box.CursorPosition
+                if cursor ~= -1 then
+                    -- calculate pixel width of text from start to cursor
+                    local subtext = string.sub(Box.Text, 1, cursor-1)
+                    local width = TextService:GetTextSize(subtext, Box.TextSize, Box.Font, Vector2.new(math.huge, math.huge)).X
+
+                    -- check if we're inside the box with the cursor
+                    local currentCursorPos = Box.Position.X.Offset + width
+
+                    -- adjust if necessary
+                    if currentCursorPos < PADDING then
+                        Box.Position = UDim2.fromOffset(PADDING-width, 0)
+                    elseif currentCursorPos > reveal - PADDING - 1 then
+                        Box.Position = UDim2.fromOffset(reveal-width-PADDING-1, 0)
+                    end
+                end
+            end
+        end
+
+        task.spawn(Update)
+
+        Box:GetPropertyChangedSignal("Text"):Connect(Update)
+        Box:GetPropertyChangedSignal("CursorPosition"):Connect(Update)
+        Box.FocusLost:Connect(Update)
+        Box.Focused:Connect(Update)
+
+        Blank = Groupbox:AddBlank(5, Textbox.Visible)
+        task.delay(0.1, Textbox.UpdateColors, Textbox)
+        Textbox:Display()
+        Groupbox:Resize()
+
+        Textbox.Default = Textbox.Value
+
+        table.insert(Groupbox.Elements, Textbox)
+        Options[Idx] = Textbox
+
+        return Textbox
+    end
+
+    function BaseGroupboxFuncs:AddToggle(Idx, Info)
+        assert(Info.Text, string.format("AddInput (IDX: %s): Missing `Text` string.", tostring(Idx)))
+
+        local Toggle = {
+            Value = Info.Default or false;
+            Type = "Toggle";
+            Visible = if typeof(Info.Visible) == "boolean" then Info.Visible else true;
+            Disabled = if typeof(Info.Disabled) == "boolean" then Info.Disabled else false;
+            Risky = if typeof(Info.Risky) == "boolean" then Info.Risky else false;
+            OriginalText = Info.Text; Text = Info.Text;
+
+            Callback = Info.Callback or function(Value) end;
+            Addons = {};
+        }
+
+        local Blank
+        local Tooltip
+        local Groupbox = self
+        local Container = Groupbox.Container
+
+        local ToggleContainer = Library:Create("Frame", {
+            BackgroundTransparency = 1;
+            Size = UDim2.new(1, -4, 0, 18);
+            Visible = Toggle.Visible;
+            ZIndex = 5;
+            Parent = Container;
+        })
+
+        local ToggleOuter = Library:Create("Frame", {
+            BackgroundColor3 = Color3.new(0, 0, 0);
+            BorderColor3 = Color3.new(0, 0, 0);
+            Siz
