@@ -1,0 +1,354 @@
+rouch:FireServer(true)
+end
+end
+end
+if Toggles.InfCrucifix.Value and not Toggles.Godmode.Value and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+local Origin = LocalPlayer.Character.HumanoidRootPart.Position
+local Tool = LocalPlayer.Character:FindFirstChild("Crucifix")
+if Tool then
+for _, Entity in pairs(workspace:GetChildren()) do
+local MaxRange = InfCrucfixTable[Entity.Name]
+if MaxRange and Entity.PrimaryPart then
+local Target = Entity.PrimaryPart.Position
+local Dist = (Origin - Target).Magnitude
+if Dist < (MaxRange + 40) then
+InfParams.FilterDescendantsInstances = {LocalPlayer.Character, Entity}
+local Hit = workspace:Raycast(Origin, Target - Origin, InfParams)
+if not Hit then
+task.spawn(function()
+RemotesFolder.DropItem:FireServer(Tool)
+local FireFunc = Firepp or fireproximityprompt
+local StartTime = tick()
+repeat
+task.wait(0.01)
+local Drops = workspace:FindFirstChild("Drops")
+local Drop = Drops and Drops:FindFirstChild("Crucifix")
+local Prompt = Drop and Drop:FindFirstChildOfClass("ProximityPrompt")
+if Prompt and FireFunc then
+FireFunc(Prompt)
+end
+until LocalPlayer.Character:FindFirstChild("Crucifix") or (tick() - StartTime) > 1.2
+end)
+break
+end
+end
+end
+end
+end
+end
+if Toggles.AutoLibraryCode.Value then
+if LatestRoom.Value == 50 then
+local Code = GetLibraryCode()
+if Code then
+if Toggles.BruteForceLibCode.Value and string.find(Code, "_") then
+local Bruted = ""
+for i = 1, #Code do
+local char = string.sub(Code, i, i)
+Bruted ..= (char == "_" and math.random(0, 9) or char)
+end
+Code = Bruted
+end
+PL:FireServer(Code)
+end
+end
+end
+if Toggles.DoorReach.Value and DoorReach > 0.2 then
+DoorReach = 0
+local Rooms = workspace:FindFirstChild("CurrentRooms")
+local Room = Rooms and Rooms:FindFirstChild(tostring(tonumber(LatestRoom.Value) or 0))
+local Door = Room and Room:FindFirstChild("Door")
+if Door and Door:FindFirstChild("Door") and Door.Parent and Door.Parent.Name ~= "101" and GetDistanceToPlayer(Door.Door.Position) < 30 then
+Door.ClientOpen:FireServer()
+end
+end
+if Toggles.NoAcc.Value then
+if not Toggles.Flight.Value then
+if LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties ~= PhysicalProperties.new(100, 0.1, 0.1, 0.1, 0.1) then
+LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties = PhysicalProperties.new(100, 0.1, 0.1, 0.1, 0.1)
+end
+end
+end
+if Toggles.EnableJump.Value then
+if not LocalPlayer.Character:GetAttribute("CanJump") then
+LocalPlayer.Character:SetAttribute("CanJump",true)
+end
+end
+if Toggles.AutoInteract and Toggles.AutoInteract.Value then
+AutoInteract = AutoInteract + (dt or 0.016)
+local interactDelay = Options.AutoInteractDelay and Options.AutoInteractDelay.Value or 0.05
+if AutoInteract > interactDelay then
+AutoInteract = 0
+if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+local hrpPos = LocalPlayer.Character.HumanoidRootPart.Position
+local reachDist = Options.AutoInteractreach and Options.AutoInteractreach.Value or 12
+local fireppFunc = Firepp or fireproximityprompt
+for i = #Interactions, 1, -1 do
+local prompt = Interactions[i]
+if not prompt or not prompt.Parent then
+table.remove(Interactions, i)
+continue
+end
+if (prompt.Parent.Name == "GoldPile" and Floor and Floor.Value == "Fools") or prompt.Parent.Name == "KeyObtainFake" then
+continue
+end
+if prompt.Parent.Parent and prompt.Parent.Parent.Parent and prompt.Parent.Parent.Parent.Name == "ItemSpawns" then
+continue
+end
+if prompt:GetAttribute("InfItems") and prompt.Name ~= "InfPrompt" then
+continue
+end
+if prompt.Parent.Name == "Mandrake" then
+continue
+end
+if prompt:GetAttribute("Interactions") and prompt:GetAttribute("Interactions") > 0 then
+table.remove(Interactions, i)
+continue
+end
+if prompt.Parent:IsA("BasePart") or prompt.Parent:IsA("Model") then
+local TargetPart = prompt.Parent:IsA("BasePart") and prompt.Parent or (prompt.Parent.PrimaryPart or prompt.Parent:FindFirstChildWhichIsA("BasePart"))
+if TargetPart then
+if (hrpPos - TargetPart.Position).Magnitude <= reachDist then
+if not prompt.Enabled then
+prompt.Enabled = true
+end
+if fireppFunc then
+fireppFunc(prompt)
+else
+prompt:InputHoldBegin()
+prompt:InputHoldEnd(prompt.HoldDuration or 0)
+end
+end
+end
+end
+end
+end
+end
+end
+if Toggles.NoFog.Value then
+if Lighting.FogEnd < 100000 then
+Lighting.FogEnd = 100000
+end
+for _, v in pairs(Lighting:GetChildren()) do
+if v:IsA("Atmosphere") and v.Density > 0 then
+v.Density = 0
+end
+end
+end
+if Toggles.NoCamShake.Value then
+if RequiredMainGame then
+RequiredMainGame.csgo = CFrame.new(0,0,0)
+end
+end
+if Toggles.Player.Value and PlayerESP > 1 then
+PlayerESP = 0
+local liveCharacters = {}
+for _, v in pairs(Players:GetPlayers()) do
+if v ~= LocalPlayer and v.Character then
+local character = v.Character
+local hum = character:FindFirstChildOfClass("Humanoid")
+if hum and hum.Health > 0 then
+liveCharacters[character] = true
+if not PlayerActiveESP[character] then
+AddESP(character, "", PlayerColor)
+PlayerActiveESP[character] = true
+end
+end
+end
+end
+for character in pairs(PlayerActiveESP) do
+if not liveCharacters[character] then
+RemoveESP(character)
+PlayerActiveESP[character] = nil
+end
+end
+end
+if Toggles.EyesDamage.Value then
+if (workspace:FindFirstChild("Eyes") or workspace:FindFirstChild("Lookman")) and not LocalPlayer.Character:GetAttribute("Hiding") then
+if RemotesFolder.Name ~= "RemotesFolder" then
+MotorReplication:FireServer(0, -650, 0, false)
+else
+MotorReplication:FireServer(-650)
+end
+end
+end
+if Toggles.LookmanDamage.Value then
+if workspace:FindFirstChild("BackdoorLookman") then
+if not LocalPlayer.Character:GetAttribute("Hiding") then
+MotorReplication:FireServer(-650)
+end
+end
+end
+if Toggles.FullBright.Value then
+if Lighting.Ambient ~= Color3.new(1, 1, 1) then
+Lighting.Ambient = Color3.new(1, 1, 1)
+end
+local FBRooms = workspace:FindFirstChild("CurrentRooms")
+local FBNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+local FBRoom = FBRooms and FBRooms:FindFirstChild(tostring(FBNum))
+if FBRoom then
+if not FBRoom:GetAttribute("OldAmbient") then
+FBRoom:SetAttribute("OldAmbient", FBRoom:GetAttribute("Ambient"))
+end
+if FBRoom:GetAttribute("Ambient") ~= Color3.new(1, 1, 1) then
+FBRoom:SetAttribute("Ambient", Color3.new(1, 1, 1))
+end
+end
+if (tonumber(LatestRoom.Value) or 0) < 100 then
+local FBNext = FBRooms and FBRooms:FindFirstChild(tostring(FBNum + 1))
+if FBNext then
+if not FBNext:GetAttribute("OldAmbient") then
+FBNext:SetAttribute("OldAmbient", FBNext:GetAttribute("Ambient"))
+end
+if FBNext:GetAttribute("Ambient") ~= Color3.new(1, 1, 1) then
+FBNext:SetAttribute("Ambient", Color3.new(1, 1, 1))
+end
+end
+end
+end
+if Toggles.AntiCheatMani.Value and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+if Options.AntiCheatManiMethod.Value == "Velocity" then
+if not Toggles.NoClip.Value then
+Toggles.NoClip:SetValue(true)
+end
+local BodyVelocity = LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani") or Instance.new("BodyVelocity", LocalPlayer.Character.HumanoidRootPart)
+local LookingVector = LocalPlayer.Character.HumanoidRootPart.CFrame.LookVector * 2
+BodyVelocity.Velocity = Vector3.new(LookingVector.X, LookingVector.Y, LookingVector.Z)
+BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+BodyVelocity.Name = "VelocityMani"
+else
+local currentPivot = LocalPlayer.Character:GetPivot()
+LocalPlayer.Character:PivotTo(currentPivot  * CFrame.new(0, 0, 10000))
+end
+end
+if Options.AutoInteractKeybind:GetState() and not Toggles.AutoInteract.Value then
+Toggles.AutoInteract:SetValue(true)
+end
+if not Options.AutoInteractKeybind:GetState() and  Toggles.AutoInteract.Value then
+Toggles.AutoInteract:SetValue(false)
+end
+if Options.NoclipKeybind:GetState() and not Toggles.NoClip.Value then
+Toggles.NoClip:SetValue(true)
+end
+if not Options.NoclipKeybind:GetState() and  Toggles.NoClip.Value then
+Toggles.NoClip:SetValue(false)
+end
+if Options.ThirdpersonKeybind:GetState() and not Toggles.ThirdPerson.Value then
+Toggles.ThirdPerson:SetValue(true)
+end
+if not Options.ThirdpersonKeybind:GetState() and  Toggles.ThirdPerson.Value then
+Toggles.ThirdPerson:SetValue(false)
+end
+if Options.AntiCheatMan:GetState() and not Toggles.AntiCheatMani.Value then
+Toggles.AntiCheatMani:SetValue(true)
+end
+if not Options.AntiCheatMan:GetState() and  Toggles.AntiCheatMani.Value then
+Toggles.AntiCheatMani:SetValue(false)
+end
+if Toggles.NoClip.Value then
+for _, v in ipairs(LocalPlayer.Character:GetChildren()) do
+if v:IsA("BasePart") and v.Name ~= "CollisionClone" and v.CanCollide then
+v.CanCollide = false
+end
+end
+if LocalPlayer.Character:FindFirstChild("Collision") then
+LocalPlayer.Character.Collision.CanCollide = false
+if LocalPlayer.Character.Collision:FindFirstChild("CollisionCrouch") then
+LocalPlayer.Character.Collision.CollisionCrouch.CanCollide = false
+end
+end
+end
+if not Toggles.NoClip.Value then
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if v.Name ~= "CollisionClone" and v.Name ~= "Collision" then
+if v:IsA("BasePart") and not v.CanCollide then
+v.CanCollide = true
+end
+end
+end
+if LocalPlayer.Character:FindFirstChild("Collision") then
+LocalPlayer.Character.Collision.CanCollide = (LocalPlayer.Character.Collision.CollisionGroup == "PlayerCrouching" and false or LocalPlayer.Character.Collision.CollisionGroup ~= "PlayerCrouching" and true)
+if LocalPlayer.Character.Collision:FindFirstChild("CollisionCrouch") then
+LocalPlayer.Character.Collision.CollisionCrouch.CanCollide = LocalPlayer.Character.Collision.CanCollide
+end
+end
+end
+end))
+table.insert(Connections, RunService.RenderStepped:Connect(function()
+if Toggles.AutoRooms.Value then
+if IsMoving then return end
+if Toggles.IgnoreA60.Value and not Toggles.Godmode.Value then
+Toggles.Godmode:SetValue(true)
+Notify("Godmode Enabled Automatically For Ignore A-60", 5)
+end
+LocalPlayer.Character.Collision.Size = Vector3.new(1, 1, 3)
+local DangerousEntity = workspace:FindFirstChild("A120") or workspace:FindFirstChild("GlitchRush") or workspace:FindFirstChild("GlitchAmbush")
+local A60 = workspace:FindFirstChild("A60")
+local ShouldHide = false
+if DangerousEntity and DangerousEntity.PrimaryPart and DangerousEntity.PrimaryPart.Position.Y > -4 then
+ShouldHide = true
+elseif A60 and A60.PrimaryPart and A60.PrimaryPart.Position.Y > -4 then
+if not Toggles.IgnoreA60.Value then
+ShouldHide = true
+end
+end
+if ShouldHide then
+local Closet = GetNearestHidingSpot()
+if Closet then
+Closet.Base.CanCollide = false
+PathTo(Closet.Base.Position)
+if not LocalPlayer.Character.CollisionPart.Anchored then
+fireproximityprompt(Closet.HidePrompt)
+end
+end
+else
+LocalPlayer.Character:SetAttribute("Hiding", false)
+local CurrentRoom = workspace.CurrentRooms:FindFirstChild(tostring(LatestRoom.Value))
+if CurrentRoom then
+local TargetDoor = CurrentRoom:FindFirstChild("Door")
+if TargetDoor and TargetDoor:FindFirstChild("Door") then
+PathTo(TargetDoor.Door.Position)
+end
+end
+end
+end
+end))
+if HookMeta then
+local Old
+Old = hookmetamethod(game, "__namecall", function(Self, ...)
+if Library.Unloaded then
+return Old(Self, ...)
+end
+local Method = getnamecallmethod()
+if Method == "FireServer" or Method == "InvokeServer" then
+if Toggles.AutoHeartbeat.Value and Self.Name == "ClutchHeartbeat" then
+return Old(Self, true)
+end
+if Method == "FireServer" and Toggles.FigureHearing.Value and Self.Name == "Crouch" then
+return Old(Self, true,true)
+end
+end
+return Old(Self, ...)
+end)
+end
+table.insert(Connections,workspace.DescendantAdded:Connect(function(v)
+local timeout = 0
+repeat task.wait(0.03) timeout += 0.03 until v.Parent or timeout > 0.5
+if v.Parent then
+if v.Parent:FindFirstChildOfClass("Humanoid") then return end
+if (v.Name == "Candle" and v.Parent.Name == "Candle" or v.Parent.Parent and v.Parent.Parent.Name == "Candle") then return end
+if  HidingPlaces[v.Name] then
+table.insert(Closets, v)
+end
+if Toggles.AntiLag.Value then
+if v:IsA("BasePart") then
+v:SetAttribute("Mat", v.Material)
+v.Material = "Plastic"
+end
+end
+if Toggles.InfItems.Value then
+if IsInfItemTarget(v) then
+table.insert(Stored, v)
+end
+end
+if Toggles.DeleteSeekFE.Value then
+if v.Name 
