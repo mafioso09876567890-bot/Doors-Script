@@ -1,0 +1,151 @@
+Radius = UDim.new(0, 7) })
+    make("UIStroke", rush, {
+        Color = Color3.fromRGB(172, 143, 92),
+        Thickness = 1.5,
+    })
+    local icon = make("Frame", rush, {
+        Name = "Icone",
+        Size = UDim2.fromOffset(52, 52),
+        Position = UDim2.fromOffset(10, 11),
+        BackgroundColor3 = Color3.fromRGB(68, 57, 43),
+        BorderSizePixel = 0,
+        ZIndex = 13,
+    })
+    make("UICorner", icon, { CornerRadius = UDim.new(0, 6) })
+    make("UIStroke", icon, {
+        Color = Color3.fromRGB(198, 166, 102),
+        Thickness = 1,
+    })
+    make("ImageLabel", icon, {
+        Name = "ImagemDoRush",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Image = "rbxassetid://6842825462",
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 14,
+    })
+    make("TextLabel", rush, {
+        Name = "Titulo",
+        Position = UDim2.fromOffset(72, 9),
+        Size = UDim2.new(1, -80, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "ALERTA DE ENTIDADE",
+        Font = Enum.Font.GothamBold,
+        TextColor3 = Color3.fromRGB(207, 177, 124),
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+    })
+    make("TextLabel", rush, {
+        Name = "Nome",
+        Position = UDim2.fromOffset(72, 27),
+        Size = UDim2.new(1, -80, 0, 21),
+        BackgroundTransparency = 1,
+        Text = "Rush detectado!",
+        Font = Enum.Font.GothamBold,
+        TextColor3 = Color3.fromRGB(255, 247, 226),
+        TextSize = 16,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+    })
+    make("TextLabel", rush, {
+        Name = "Dica",
+        Position = UDim2.fromOffset(72, 49),
+        Size = UDim2.new(1, -80, 0, 16),
+        BackgroundTransparency = 1,
+        Text = "Procure um esconderijo",
+        Font = Enum.Font.Gotham,
+        TextColor3 = Color3.fromRGB(208, 198, 179),
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+    })
+    self._rush = rush
+    return self
+end
+
+function MonsterAlert:_cancelTween(key)
+    local tween = self._tweens[key]
+    if tween then
+        pcall(function() tween:Cancel() end)
+        self._tweens[key] = nil
+    end
+end
+
+function MonsterAlert:_showRush()
+    self._rushGeneration += 1
+    local token = self._rushGeneration
+    self:_cancelTween("rush")
+    self._rush.Position = UDim2.new(1, 280, 0, 20)
+    self._rush.Visible = true
+    local enter = TweenService:Create(
+        self._rush,
+        TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        { Position = UDim2.new(1, -12, 0, 20) }
+    )
+    self._tweens.rush = enter
+    enter:Play()
+    task.delay(5, function()
+        if self._destroyed or token ~= self._rushGeneration or not self._screen.Parent then return end
+        self:_cancelTween("rush")
+        local exit = TweenService:Create(
+            self._rush,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+            { Position = UDim2.new(1, 280, 0, 20) }
+        )
+        self._tweens.rush = exit
+        exit:Play()
+        task.delay(0.3, function()
+            if not self._destroyed and token == self._rushGeneration and self._screen.Parent then
+                self._rush.Visible = false
+                self._tweens.rush = nil
+            end
+        end)
+    end)
+end
+
+function MonsterAlert:_showStandard(label)
+    self._standardGeneration += 1
+    local token = self._standardGeneration
+    local startedAt = os.clock()
+    self._monsterLabel.Text = string.upper(label) .. " DETECTADO!"
+    self._timeLabel.Text = "Detectado há 0s"
+    self._notice.Visible = true
+    task.spawn(function()
+        while not self._destroyed and token == self._standardGeneration and self._notice.Visible do
+            self._timeLabel.Text = "Detectado há " .. math.floor(os.clock() - startedAt) .. "s"
+            task.wait(1)
+        end
+    end)
+    task.delay(5, function()
+        if not self._destroyed and token == self._standardGeneration and self._screen.Parent then
+            self._notice.Visible = false
+        end
+    end)
+end
+
+-- Retorna true apenas quando o módulo realmente exibiu um alerta.
+-- Dedupe por instância, mas só enquanto a entidade continuar no jogo.
+function MonsterAlert:Show(entity)
+    if self._destroyed or not self._screen.Parent or not entity then return false end
+    local ok, valid = pcall(function()
+        return (entity:IsA("Model") or entity:IsA("BasePart")) and entity:IsDescendantOf(workspace)
+    end)
+    if not ok or not valid then return false end
+
+    local definition = MONSTERS[entity.Name]
+    if not definition then return false end
+    if self._seen[entity] then return true end
+    self._seen[entity] = true
+
+    if definition.rushCard then
+        self:_showRush()
+    else
+        self:_showStandard(definition.label)
+    end
+    return true
+end
+
+function MonsterAlert:Destroy()
+    if self._destroyed then return end
+    self._destroyed = t

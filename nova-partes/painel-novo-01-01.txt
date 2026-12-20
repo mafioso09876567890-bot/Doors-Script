@@ -1,0 +1,142 @@
+-- Nova Hub personalizado para Queco, baseado no projeto de kuksikoid/Doors-Script.
+-- ESP 3D com Highlight; somente o número da porta recebe rótulo.
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
+local PathfindingService = game:GetService("PathfindingService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
+repeat task.wait() until game:IsLoaded()
+if game:GetService("Players").LocalPlayer:GetAttribute("NovaLoaded") then
+if getgenv().Library then
+getgenv().Library:Notify("Nova Hub 『 Already Loaded 』",4)
+else
+print("Nova Hub 『 Already Loaded 』")
+end
+return end
+game:GetService("Players").LocalPlayer:SetAttribute("NovaLoaded",true)
+-- Aviso inspirado no painel DOORS de Queco; falha visual não impede o Nova.
+local MonsterAlert
+do
+    local ok, result = pcall(function()
+        local AlertModule = (function()
+-- NovaMonsterAlert.module.lua
+-- Módulo de interface: não faz varredura, não conecta eventos e não altera entidades.
+-- Use Show(entity) SOMENTE dentro do gatilho/deduplicador já existente do Nova.
+local TweenService = game:GetService("TweenService")
+
+local MonsterAlert = {}
+MonsterAlert.__index = MonsterAlert
+
+local MONSTERS = {
+    RushMoving = { label = "Rush", rushCard = true },
+    AmbushMoving = { label = "Ambush" },
+    Eyes = { label = "Eyes" },
+    Screech = { label = "Screech" },
+    FigureRagdoll = { label = "Figure" },
+    SeekMoving = { label = "Seek" },
+    A60 = { label = "A-60" },
+    A120 = { label = "A-120" },
+}
+
+local function make(className, parent, properties)
+    local object = Instance.new(className)
+    for key, value in pairs(properties) do
+        object[key] = value
+    end
+    object.Parent = parent
+    return object
+end
+
+function MonsterAlert.new(playerGui)
+    assert(playerGui and playerGui:IsA("PlayerGui"), "Passe o PlayerGui local ao módulo")
+
+    local self = setmetatable({}, MonsterAlert)
+    self._destroyed = false
+    self._standardGeneration = 0
+    self._rushGeneration = 0
+    self._seen = setmetatable({}, { __mode = "k" })
+    self._tweens = {}
+
+    local screen = make("ScreenGui", playerGui, {
+        Name = "NovaMonsterAlert",
+        ResetOnSpawn = false,
+        IgnoreGuiInset = true,
+        DisplayOrder = 20,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    })
+    self._screen = screen
+
+    -- Aviso central roxo original para entidades diferentes do Rush.
+    local notice = make("Frame", screen, {
+        Name = "AvisoMonstro",
+        Size = UDim2.fromOffset(200, 50),
+        Position = UDim2.new(0.5, -100, 0.12, 0),
+        BackgroundColor3 = Color3.fromRGB(25, 20, 35),
+        BorderSizePixel = 0,
+        Visible = false,
+        ZIndex = 10,
+    })
+    make("UICorner", notice, { CornerRadius = UDim.new(0, 8) })
+    make("UIStroke", notice, {
+        Color = Color3.fromRGB(180, 60, 255),
+        Thickness = 2,
+    })
+    make("Frame", notice, {
+        Name = "Faixa",
+        Size = UDim2.new(0, 5, 1, -12),
+        Position = UDim2.fromOffset(7, 6),
+        BackgroundColor3 = Color3.fromRGB(200, 70, 255),
+        BorderSizePixel = 0,
+        ZIndex = 11,
+    })
+    make("TextLabel", notice, {
+        Name = "Titulo",
+        Position = UDim2.fromOffset(17, 3),
+        Size = UDim2.new(1, -24, 0, 12),
+        BackgroundTransparency = 1,
+        Text = "ALERTA DE MONSTRO",
+        Font = Enum.Font.GothamBold,
+        TextColor3 = Color3.fromRGB(215, 150, 255),
+        TextScaled = true,
+        ZIndex = 11,
+    })
+    self._monsterLabel = make("TextLabel", notice, {
+        Name = "Monstro",
+        Position = UDim2.fromOffset(17, 16),
+        Size = UDim2.new(1, -24, 0, 18),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextColor3 = Color3.new(1, 1, 1),
+        TextScaled = true,
+        ZIndex = 11,
+    })
+    self._timeLabel = make("TextLabel", notice, {
+        Name = "Tempo",
+        Position = UDim2.fromOffset(17, 35),
+        Size = UDim2.new(1, -24, 0, 12),
+        BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham,
+        TextColor3 = Color3.fromRGB(230, 220, 240),
+        TextScaled = true,
+        ZIndex = 11,
+    })
+    self._notice = notice
+
+    -- Cartão especial do Rush, no estilo da notificação de conquista original.
+    local rush = make("Frame", screen, {
+        Name = "AvisoRushConquista",
+        AnchorPoint = Vector2.new(1, 0),
+        Size = UDim2.fromOffset(260, 74),
+        Position = UDim2.new(1, 280, 0, 20),
+        BackgroundColor3 = Color3.fromRGB(31, 26, 23),
+        BorderSizePixel = 0,
+        Visible = false,
+        ZIndex = 12,
+    })
+    make("UICorner", rush, { Corner
