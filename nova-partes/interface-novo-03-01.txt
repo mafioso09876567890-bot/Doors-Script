@@ -1,0 +1,184 @@
+kgroundColor3 = "MainColor";
+        BorderColor3 = "OutlineColor";
+    })
+
+    Library:AddToRegistry(Label, {
+        TextColor3 = "FontColor",
+    })
+
+    local TooltipTable = {
+        Tooltip = Tooltip;
+        Disabled = false;
+
+        Signals = {};
+    }
+    local IsHovering = false
+
+    local function UpdateText(Text)
+        if Text == nil then return end
+
+        local X, Y = Library:GetTextBounds(Text, Library.Font, 14 * DPIScale)
+
+        Label.Text = Text
+        Tooltip.Size = UDim2.fromOffset(X + 5, Y + 4)
+        Label.Size = UDim2.fromOffset(X, Y)
+    end
+
+    local function GiveSignal(Connection: RBXScriptConnection | RBXScriptSignal)
+        local ConnectionType = typeof(Connection)
+        if Connection and (ConnectionType == "RBXScriptConnection" or ConnectionType == "RBXScriptSignal") then
+            table.insert(TooltipTable.Signals, Connection)
+        end
+
+        return Connection
+    end
+
+    UpdateText(InfoStr)
+
+    GiveSignal(HoverInstance.MouseEnter:Connect(function()
+        if Library:MouseIsOverOpenedFrame() then
+            Tooltip.Visible = false
+            return
+        end
+
+        if not TooltipTable.Disabled then
+            if InfoStr == nil or InfoStr == "" then
+                Tooltip.Visible = false
+                return
+            end
+
+            if Label.Text ~= InfoStr then
+                UpdateText(InfoStr)
+            end
+        else
+            if DisabledInfoStr == nil or DisabledInfoStr == "" then
+                Tooltip.Visible = false
+                return
+            end
+
+            if Label.Text ~= DisabledInfoStr then 
+                UpdateText(DisabledInfoStr)
+            end
+        end
+
+        IsHovering = true
+
+        Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
+        Tooltip.Visible = true
+
+        while IsHovering do
+            if TooltipTable.Disabled == true and DisabledInfoStr == nil then break end
+
+            RunService.Heartbeat:Wait()
+            Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
+        end
+
+        IsHovering = false
+        Tooltip.Visible = false
+    end))
+
+    GiveSignal(HoverInstance.MouseLeave:Connect(function()
+        IsHovering = false
+        Tooltip.Visible = false
+    end))
+    
+    if LibraryMainOuterFrame then
+        GiveSignal(LibraryMainOuterFrame:GetPropertyChangedSignal("Visible"):Connect(function()
+            if LibraryMainOuterFrame.Visible == false then
+                IsHovering = false
+                Tooltip.Visible = false
+            end
+        end))
+    end
+
+    function TooltipTable:Destroy()
+        for Idx = #TooltipTable.Signals, 1, -1 do
+            local Connection = table.remove(TooltipTable.Signals, Idx)
+            if Connection and Connection.Connected then
+                Connection:Disconnect()
+            end
+        end
+
+        Tooltip:Destroy()
+    end
+
+    table.insert(Tooltips, TooltipTable)
+    return TooltipTable
+end
+
+function Library:MouseIsOverFrame(Frame, Input)
+    local Pos = Mouse
+    if Library.IsMobile and Input then 
+        Pos = Input.Position
+    end
+
+    local AbsPos, AbsSize = Frame.AbsolutePosition, Frame.AbsoluteSize
+    if Pos.X >= AbsPos.X and Pos.X <= AbsPos.X + AbsSize.X
+        and Pos.Y >= AbsPos.Y and Pos.Y <= AbsPos.Y + AbsSize.Y then
+
+        return true
+    end
+
+    return false
+end
+
+function Library:IsFrameInsideDialog(Frame)
+    if not Library.ActiveDialog then return false end
+
+    local Pos = Frame.AbsolutePosition
+    local AbsPos, AbsSize = Library.ActiveDialog.Container.AbsolutePosition, Library.ActiveDialog.Container.AbsoluteSize
+   
+    if Pos.X >= AbsPos.X and Pos.X <= AbsPos.X + AbsSize.X
+        and Pos.Y >= AbsPos.Y and Pos.Y <= AbsPos.Y + AbsSize.Y then
+
+        return true
+    end
+
+    return false
+end
+
+function Library:MouseIsOverOpenedFrame(Input)
+    -- Inside active dialog
+    if Library.ActiveDialog then
+        if Library:MouseIsOverFrame(Library.ActiveDialog.Container, Input) then
+            return false
+        end
+
+        return true
+    end
+
+    -- Inside opened frames
+    for Frame, _ in next, Library.OpenedFrames do
+        if Library:MouseIsOverFrame(Frame, Input) then
+            return true
+        end
+    end
+
+    return false
+end
+
+function Library:OnHighlight(HighlightInstance, Instance, Properties, PropertiesDefault, condition)
+    local function undoHighlight()
+        local Reg = Library.RegistryMap[Instance]
+
+        for Property, ColorIdx in next, PropertiesDefault do
+            Instance[Property] = Library[ColorIdx] or ColorIdx
+
+            if Reg and Reg.Properties[Property] then
+                Reg.Properties[Property] = ColorIdx
+            end
+        end
+    end
+
+    local function doHighlight()
+        if condition and not condition() then 
+            undoHighlight()
+            return 
+        end
+
+        if Library.ActiveDialog and not Library:IsFrameInsideDialog(Instance) then
+            undoHighlight()
+            return
+        end
+
+        local

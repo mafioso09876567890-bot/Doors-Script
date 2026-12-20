@@ -1,0 +1,166 @@
+ Reg = Library.RegistryMap[Instance]
+
+        for Property, ColorIdx in next, Properties do
+            Instance[Property] = Library[ColorIdx] or ColorIdx
+
+            if Reg and Reg.Properties[Property] then
+                Reg.Properties[Property] = ColorIdx
+            end
+        end
+    end
+
+    HighlightInstance.MouseEnter:Connect(doHighlight)
+    HighlightInstance.MouseMoved:Connect(doHighlight)
+    HighlightInstance.MouseLeave:Connect(undoHighlight)
+end
+
+function Library:UpdateDependencyBoxes()
+    for _, Depbox in next, Library.DependencyBoxes do
+        Depbox:Update()
+    end
+end
+
+function Library:UpdateDependencyGroupboxes()
+    for _, Depbox in next, Library.DependencyGroupboxes do
+        Depbox:Update()
+    end
+end
+
+function Library:MapValue(Value, MinA, MaxA, MinB, MaxB)
+    return (1 - ((Value - MinA) / (MaxA - MinA))) * MinB + ((Value - MinA) / (MaxA - MinA)) * MaxB
+end
+
+function Library:GetTextBounds(Text, Font, Size, Resolution)
+    -- Ignores rich text formatting --
+    if typeof(Resolution) == "number" then
+        Resolution = Vector2.new(Resolution, 10000)
+    end
+
+    local Bounds = TextService:GetTextSize(Text:gsub("<%/?[%w:]+[^>]*>", ""), Size, Font, Resolution or Vector2.new(1920, 1080))
+    return Bounds.X, Bounds.Y
+end
+
+function Library:GetDarkerColor(Color)
+    local H, S, V = Color3.toHSV(Color)
+    return Color3.fromHSV(H, S, V / 1.5)
+end
+Library.AccentColorDark = Library:GetDarkerColor(Library.AccentColor)
+
+function Library:AddToRegistry(Instance, Properties, IsHud)
+    local Idx = #Library.Registry + 1
+    local Data = {
+        Instance = Instance;
+        Properties = Properties;
+        Idx = Idx;
+    }
+
+    table.insert(Library.Registry, Data)
+    Library.RegistryMap[Instance] = Data
+
+    if IsHud then
+        table.insert(Library.HudRegistry, Data)
+    end
+end
+
+function Library:RemoveFromRegistry(Instance)
+    local Data = Library.RegistryMap[Instance]
+
+    if Data then
+        for Idx = #Library.Registry, 1, -1 do
+            if Library.Registry[Idx] == Data then
+                table.remove(Library.Registry, Idx)
+            end
+        end
+
+        for Idx = #Library.HudRegistry, 1, -1 do
+            if Library.HudRegistry[Idx] == Data then
+                table.remove(Library.HudRegistry, Idx)
+            end
+        end
+
+        Library.RegistryMap[Instance] = nil
+    end
+end
+
+function Library:UpdateColorsUsingRegistry()
+    -- TODO: Could have an "active" list of objects
+    -- where the active list only contains Visible objects.
+
+    -- IMPL: Could setup .Changed events on the AddToRegistry function
+    -- that listens for the "Visible" propert being changed.
+    -- Visible: true => Add to active list, and call UpdateColors function
+    -- Visible: false => Remove from active list.
+
+    -- The above would be especially efficient for a rainbow menu color or live color-changing.
+
+    for Idx, Object in next, Library.Registry do
+        for Property, ColorIdx in next, Object.Properties do
+            if typeof(ColorIdx) == "string" then
+                Object.Instance[Property] = Library[ColorIdx]
+            elseif typeof(ColorIdx) == "function" then
+                Object.Instance[Property] = ColorIdx()
+            end
+        end
+    end
+end
+
+function Library:GiveSignal(Connection: RBXScriptConnection | RBXScriptSignal) -- Only used for signals not attached to library instances, as those should be cleaned up on object destruction by Roblox
+    local ConnectionType = typeof(Connection)
+    if Connection and (ConnectionType == "RBXScriptConnection" or ConnectionType == "RBXScriptSignal") then
+        table.insert(Library.Signals, Connection)
+    end
+
+    return Connection
+end
+
+function Library:Unload()
+    for Idx = #Library.Signals, 1, -1 do
+        local Connection = table.remove(Library.Signals, Idx)
+        if Connection and Connection.Connected then
+            Connection:Disconnect()
+        end
+    end
+
+    for _, UnloadCallback in Library.UnloadSignals do
+        Library:SafeCallback(UnloadCallback)
+    end
+
+    for _, Tooltip in Tooltips do
+        Library:SafeCallback(Tooltip.Destroy, Tooltip)
+    end
+
+    Library.Unloaded = true
+    ScreenGui:Destroy()
+
+    getgenv().Linoria = nil
+end
+
+function Library:OnUnload(Callback)
+    table.insert(Library.UnloadSignals, Callback)
+end
+
+Library:GiveSignal(ScreenGui.DescendantRemoving:Connect(function(Instance)
+    if Library.Unloaded then
+        return
+    end
+
+    if Library.RegistryMap[Instance] then
+        Library:RemoveFromRegistry(Instance)
+    end
+end))
+
+--// Templates \\--
+local Templates = { -- TO-DO: do it for missing elements.
+    --// Window \\--
+    Window = {
+        Title = "No Title",
+        AutoShow = false,
+        Position = UDim2.new(0.5, -350, 0.5, -250),
+        Size = UDim2.fromOffset(700, 500),
+        AnchorPoint = Vector2.zero,
+        TabPadding = 4,
+        MenuFadeTime = 0.2,
+        NotifySide = "Left",
+        ShowCustomCursor = true,
+        UnlockMouseWhileOpen = true,
+        Ce
