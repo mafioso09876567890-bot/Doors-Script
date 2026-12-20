@@ -1,0 +1,141 @@
+
+        function Dialog:AddFooterButton(ButtonIdx, ButtonInfo)
+            Dialog:RemoveFooterButton(ButtonIdx)
+
+            local WaitTime = ButtonInfo.WaitTime or 0
+            local Variant = ButtonInfo.Variant or "Primary"
+
+            local BtnInnerColor = Library.MainColor
+            local BtnBorderColor = Library.OutlineColor
+            local DestructiveColor = Color3.fromRGB(220, 38, 38)
+
+            if Variant == "Primary" then
+                BtnBorderColor = Library.AccentColor
+            elseif Variant == "Secondary" then
+                BtnInnerColor = Library.BackgroundColor
+                BtnBorderColor = Library.OutlineColor
+            elseif Variant == "Destructive" then
+                BtnBorderColor = DestructiveColor
+            elseif Variant == "Ghost" then
+                BtnBorderColor = Library.MainColor
+            end
+
+            local LabelX = select(1, Library:GetTextBounds(ButtonInfo.Title or ButtonIdx, Library.Font, 14 * DPIScale))
+            local BtnW = LabelX + (24 * DPIScale)
+            local BtnH = 20 * DPIScale
+
+            local ButtonContainer = Library:Create("Frame", {
+                BackgroundColor3 = Color3.new(0, 0, 0),
+                BorderColor3 = Color3.new(0, 0, 0),
+                Size = UDim2.fromOffset(BtnW, BtnH),
+                LayoutOrder = ButtonInfo.Order or 0,
+                ZIndex = 9003,
+                Parent = ButtonsHolder,
+            })
+            Library:AddToRegistry(ButtonContainer, { BorderColor3 = "Black" })
+
+            local TextBtn = Library:Create("TextButton", {
+                BackgroundColor3 = BtnInnerColor,
+                BorderColor3 = BtnBorderColor,
+                BorderMode = Enum.BorderMode.Inset,
+                BackgroundTransparency = WaitTime > 0 and 0.5 or 0,
+                Size = UDim2.new(1, 0, 1, 0),
+                Text = "",
+                AutoButtonColor = false,
+                ZIndex = 9004,
+                Parent = ButtonContainer,
+            })
+
+            if Variant == "Primary" then
+                Library:AddToRegistry(TextBtn, { BackgroundColor3 = "MainColor", BorderColor3 = "AccentColor" })
+            elseif Variant == "Secondary" then
+                Library:AddToRegistry(TextBtn, { BackgroundColor3 = "BackgroundColor", BorderColor3 = "OutlineColor" })
+            elseif Variant == "Ghost" then
+                Library:AddToRegistry(TextBtn, { BackgroundColor3 = "MainColor", BorderColor3 = "MainColor" })
+            end
+
+            Library:Create("UIGradient", {
+                Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(212, 212, 212)),
+                }),
+                Rotation = 90,
+                Parent = TextBtn,
+            })
+
+            local HighlightBorderColor = Variant == "Destructive" and DestructiveColor or Library.AccentColor
+            ButtonContainer.MouseEnter:Connect(function()
+                ButtonContainer.BorderColor3 = HighlightBorderColor
+            end)
+            ButtonContainer.MouseLeave:Connect(function()
+                ButtonContainer.BorderColor3 = Color3.new(0, 0, 0)
+            end)
+
+            local TextColor = Library.FontColor
+            if Variant == "Destructive" then
+                TextColor = Color3.new(1, 1, 1)
+            end
+
+            local BtnLabel = Library:CreateLabel({
+                BackgroundTransparency = 1,
+                Size = UDim2.fromScale(1, 1),
+                Text = ButtonInfo.Title or ButtonIdx,
+                TextColor3 = TextColor,
+                TextTransparency = WaitTime > 0 and 0.5 or 0,
+                TextSize = 14 * DPIScale,
+                ZIndex = 9005,
+                Parent = TextBtn,
+            })
+
+            if Variant ~= "Destructive" then
+                Library:AddToRegistry(BtnLabel, { TextColor3 = "FontColor" })
+            end
+
+            local ProgressBar
+            if WaitTime > 0 then
+                ProgressBar = Library:Create("Frame", {
+                    BackgroundColor3 = Library.AccentColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0, 0, 1, -2),
+                    Size = UDim2.new(0, 0, 0, 2),
+                    ZIndex = 2,
+                    Parent = TextBtn,
+                })
+                Library:AddToRegistry(ProgressBar, { BackgroundColor3 = "AccentColor" })
+            end
+
+            local IsActive = WaitTime <= 0
+
+            local ButtonWrap = {
+                Container = ButtonContainer,
+                SetDisabled = function(self, Disabled)
+                    IsActive = not Disabled
+                    if Disabled then
+                        TweenService:Create(TextBtn, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.5 }):Play()
+                        TweenService:Create(BtnLabel, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0.5 }):Play()
+                    else
+                        TweenService:Create(TextBtn, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0 }):Play()
+                        TweenService:Create(BtnLabel, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
+                    end
+                end
+            }
+
+            TextBtn.MouseButton1Click:Connect(function()
+                if not IsActive then return end
+
+                if ButtonInfo.Callback then
+                    ButtonInfo.Callback(Dialog)
+                end
+
+                if Info.AutoDismiss ~= false then
+                    Dialog:Dismiss()
+                end
+            end)
+
+            if WaitTime > 0 then
+                TweenService:Create(ProgressBar, TweenInfo.new(WaitTime, Enum.EasingStyle.Linear), {
+                    Size = UDim2.new(1, 0, 0, 2)
+                }):Play()
+                
+                task.delay(WaitTime, function()
+           
