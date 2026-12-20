@@ -1,0 +1,355 @@
+ InputService.InputBegan:Connect(function(Input)
+            if Dropdown.Disabled then
+                return
+            end
+
+            if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                local AbsPos, AbsSize = ListOuter.AbsolutePosition, ListOuter.AbsoluteSize
+
+                if Mouse.X < AbsPos.X or Mouse.X > AbsPos.X + AbsSize.X
+                    or Mouse.Y < (AbsPos.Y - (20 * DPIScale) - 1) or Mouse.Y > AbsPos.Y + AbsSize.Y then
+
+                    Dropdown:CloseDropdown()
+                end
+            end
+        end)
+
+        Dropdown:BuildDropdownList()
+        Dropdown:Display()
+
+        local Defaults = {}
+
+        if typeof(Info.Default) == "string" then
+            local DefaultIdx = table.find(Dropdown.Values, Info.Default)
+            if DefaultIdx then
+                table.insert(Defaults, DefaultIdx)
+            end
+
+        elseif typeof(Info.Default) == "table" then
+            for _, Value in next, Info.Default do
+                local DefaultIdx = table.find(Dropdown.Values, Value)
+                if DefaultIdx then
+                    table.insert(Defaults, DefaultIdx)
+                end
+            end
+
+        elseif typeof(Info.Default) == "number" and Dropdown.Values[Info.Default] ~= nil then
+            table.insert(Defaults, Info.Default)
+        end
+
+        if next(Defaults) then
+            for i = 1, #Defaults do
+                local Index = Defaults[i]
+                if Info.Multi then
+                    Dropdown.Value[Dropdown.Values[Index]] = true
+                else
+                    Dropdown.Value = Dropdown.Values[Index]
+                end
+
+                if (not Info.Multi) then break end
+            end
+
+            Dropdown:BuildDropdownList()
+            Dropdown:Display()
+        end
+
+        task.delay(0.1, Dropdown.UpdateColors, Dropdown)
+
+        Dropdown.DisplayFrame = DropdownOuter
+        if ParentObj.Addons then
+            table.insert(ParentObj.Addons, Dropdown)
+        end
+
+        Dropdown.Default = Defaults
+        Dropdown.DefaultValues = Dropdown.Values
+
+        Options[Idx] = Dropdown
+
+        return self
+    end
+
+    BaseAddons.__index = BaseAddonsFuncs
+    BaseAddons.__namecall = function(Table, Key, ...)
+        return BaseAddonsFuncs[Key](...)
+    end
+end
+
+--// Groupbox Addons \\--
+local BaseGroupbox = {}
+do
+    local BaseGroupboxFuncs = {}
+
+    function BaseGroupboxFuncs:AddBlank(Size, Visible)
+        local Groupbox = self
+        local Container = Groupbox.Container
+
+        return Library:Create("Frame", {
+            BackgroundTransparency = 1;
+            Size = UDim2.new(1, 0, 0, Size);
+            Visible = if typeof(Visible) == "boolean" then Visible else true;
+            ZIndex = 1;
+            Parent = Container;
+        })
+    end
+
+    function BaseGroupboxFuncs:AddDivider(...)
+        local Params = select(1, ...)
+        local Text
+        local MarginTop = 2
+        local MarginBottom = 9
+
+        if typeof(Params) == "table" then
+            Text = Params.Text
+            MarginTop = Params.MarginTop or Params.Margin or 2
+            MarginBottom = Params.MarginBottom or Params.Margin or 9
+        elseif typeof(Params) == "string" then
+            Text = Params
+        end
+
+        local Groupbox = self
+        local Container = self.Container
+
+        Groupbox:AddBlank(MarginTop)
+
+        local DividerOuter
+        if Text then
+            DividerOuter = Library:Create("Frame", {
+                BackgroundTransparency = 1;
+                Size = UDim2.new(1, -4, 0, 14);
+                ZIndex = 5;
+                Parent = Container;
+            })
+
+            Library:CreateLabel({
+                AutomaticSize = Enum.AutomaticSize.X;
+                BackgroundTransparency = 1;
+                Position = UDim2.fromScale(0.5, 0.5);
+                AnchorPoint = Vector2.new(0.5, 0.5);
+                Size = UDim2.fromScale(1, 0);
+                Text = Text;
+                TextSize = 14;
+                TextTransparency = 0.5;
+                TextXAlignment = Enum.TextXAlignment.Center;
+                ZIndex = 6;
+                Parent = DividerOuter;
+                RichText = true;
+            })
+
+            local X = select(1, Library:GetTextBounds(Text, Library.Font, 14 * DPIScale))
+            local SizeX = math.floor(X / 2) + (10 * DPIScale)
+
+            local LeftOuter = Library:Create("Frame", {
+                AnchorPoint = Vector2.new(0, 0.5);
+                BackgroundColor3 = Color3.new(0, 0, 0);
+                BorderColor3 = Color3.new(0, 0, 0);
+                Position = UDim2.fromScale(0, 0.5);
+                Size = UDim2.new(0.5, -SizeX, 0, 5);
+                ZIndex = 5;
+                Parent = DividerOuter;
+            })
+            local LeftInner = Library:Create("Frame", {
+                BackgroundColor3 = Library.MainColor;
+                BorderColor3 = Library.OutlineColor;
+                BorderMode = Enum.BorderMode.Inset;
+                Size = UDim2.new(1, 0, 1, 0);
+                ZIndex = 6;
+                Parent = LeftOuter;
+            })
+
+            local RightOuter = Library:Create("Frame", {
+                AnchorPoint = Vector2.new(1, 0.5);
+                BackgroundColor3 = Color3.new(0, 0, 0);
+                BorderColor3 = Color3.new(0, 0, 0);
+                Position = UDim2.fromScale(1, 0.5);
+                Size = UDim2.new(0.5, -SizeX, 0, 5);
+                ZIndex = 5;
+                Parent = DividerOuter;
+            })
+            local RightInner = Library:Create("Frame", {
+                BackgroundColor3 = Library.MainColor;
+                BorderColor3 = Library.OutlineColor;
+                BorderMode = Enum.BorderMode.Inset;
+                Size = UDim2.new(1, 0, 1, 0);
+                ZIndex = 6;
+                Parent = RightOuter;
+            })
+
+            Library:AddToRegistry(LeftOuter, { BorderColor3 = "Black"; })
+            Library:AddToRegistry(LeftInner, { BackgroundColor3 = "MainColor"; BorderColor3 = "OutlineColor"; })
+            Library:AddToRegistry(RightOuter, { BorderColor3 = "Black"; })
+            Library:AddToRegistry(RightInner, { BackgroundColor3 = "MainColor"; BorderColor3 = "OutlineColor"; })
+        else
+            DividerOuter = Library:Create("Frame", {
+                BackgroundColor3 = Color3.new(0, 0, 0);
+                BorderColor3 = Color3.new(0, 0, 0);
+                Size = UDim2.new(1, -4, 0, 5);
+                ZIndex = 5;
+                Parent = Container;
+            })
+
+            local DividerInner = Library:Create("Frame", {
+                BackgroundColor3 = Library.MainColor;
+                BorderColor3 = Library.OutlineColor;
+                BorderMode = Enum.BorderMode.Inset;
+                Size = UDim2.new(1, 0, 1, 0);
+                ZIndex = 6;
+                Parent = DividerOuter;
+            })
+
+            Library:AddToRegistry(DividerOuter, {
+                BorderColor3 = "Black";
+            })
+
+            Library:AddToRegistry(DividerInner, {
+                BackgroundColor3 = "MainColor";
+                BorderColor3 = "OutlineColor";
+            })
+        end
+
+        Groupbox:AddBlank(MarginBottom)
+        Groupbox:Resize()
+
+        table.insert(Groupbox.Elements, {
+            Holder = DividerOuter,
+            Type = "Divider",
+        })
+    end
+
+    function BaseGroupboxFuncs:AddLabel(...)
+        local Data = {}
+
+        if select(2, ...) ~= nil and typeof(select(2, ...)) == "table" then
+            if select(1, ...) ~= nil then
+                assert(typeof(select(1, ...)) == "string", "Expected string for Idx, got " .. typeof(select(1, ...)))
+            end
+            
+            local Params = select(2, ...)
+
+            Data.Text = Params.Text or ""
+            Data.DoesWrap = Params.DoesWrap or false
+            Data.Idx = select(1, ...)
+        else
+            Data.Text = select(1, ...) or ""
+            Data.DoesWrap = select(2, ...) or false
+            Data.Idx = select(3, ...) or nil
+        end
+
+        Data.OriginalText = Data.Text
+        
+        local Label = {
+            Type = "Label"
+        }
+
+        -- local Blank = nil
+        local Groupbox = self
+        local Container = Groupbox.Container
+
+        local TextLabel = Library:CreateLabel({
+            Size = UDim2.new(1, -4, 0, 15);
+            TextSize = 14;
+            Text = Data.Text;
+            TextWrapped = Data.DoesWrap or false,
+            TextXAlignment = Enum.TextXAlignment.Left;
+            ZIndex = 5;
+            Parent = Container;
+            RichText = true;
+        })
+
+        if Data.DoesWrap then
+            local Y = select(2, Library:GetTextBounds(Data.Text, Library.Font, 14 * DPIScale, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+            TextLabel.Size = UDim2.new(1, -4, 0, Y)
+        else
+            Library:Create("UIListLayout", {
+                Padding = UDim.new(0, 4 * DPIScale);
+                FillDirection = Enum.FillDirection.Horizontal;
+                HorizontalAlignment = Enum.HorizontalAlignment.Right;
+                SortOrder = Enum.SortOrder.LayoutOrder;
+                Parent = TextLabel;
+            })
+        end
+
+        Label.TextLabel = TextLabel
+        Label.Container = Container
+
+        function Label:SetText(Text)
+            TextLabel.Text = Text
+
+            if Data.DoesWrap then
+                local Y = select(2, Library:GetTextBounds(Text, Library.Font, 14 * DPIScale, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+                TextLabel.Size = UDim2.new(1, -4, 0, Y)
+            end
+
+            Groupbox:Resize()
+        end
+
+        if (not Data.DoesWrap) then
+            setmetatable(Label, BaseAddons)
+        end
+
+        -- Blank = 
+        Groupbox:AddBlank(5)
+        Groupbox:Resize()
+
+        table.insert(Groupbox.Elements, Label)
+        
+        if Data.Idx then
+            -- Options[Data.Idx] = Label;
+            Labels[Data.Idx] = Label
+        else
+            table.insert(Labels, Label)
+        end
+
+        return Label
+    end
+    
+    function BaseGroupboxFuncs:AddButton(...)
+        local Button = typeof(select(1, ...)) == "table" and select(1, ...) or {
+            Text = select(1, ...),
+            Func = select(2, ...)
+        }
+        Button.OriginalText = Button.Text
+        Button.Func = Button.Func or Button.Callback
+        assert(typeof(Button.Func) == "function", "AddButton: `Func` callback is missing.")
+
+        local Blank = nil
+        local Groupbox = self
+        local Container = Groupbox.Container
+        local IsVisible = if typeof(Button.Visible) == "boolean" then Button.Visible else true
+
+        local function CreateBaseButton(Button)
+            local Outer = Library:Create("Frame", {
+                BackgroundColor3 = Color3.new(0, 0, 0);
+                BorderColor3 = Color3.new(0, 0, 0);
+                Size = UDim2.new(1, -4, 0, 20);
+                Visible = IsVisible;
+                ZIndex = 5;
+            })
+
+            local Inner = Library:Create("Frame", {
+                BackgroundColor3 = Library.MainColor;
+                BorderColor3 = Library.OutlineColor;
+                BorderMode = Enum.BorderMode.Inset;
+                Size = UDim2.new(1, 0, 1, 0);
+                ZIndex = 6;
+                Parent = Outer;
+            })
+
+            local Label = Library:CreateLabel({
+                Size = UDim2.new(1, 0, 1, 0);
+                TextSize = 14;
+                Text = Button.Text;
+                ZIndex = 6;
+                Parent = Inner;
+                RichText = true;
+            })
+
+            Library:Create("UIGradient", {
+                Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(212, 212, 212))
+                });
+                Rotation = 90;
+                Parent = Inner;
+            })
+
+            Library:AddToRegistry(Outer
