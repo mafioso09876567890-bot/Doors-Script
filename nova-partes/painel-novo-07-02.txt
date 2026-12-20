@@ -1,0 +1,201 @@
+tive.Value then
+ClearAllObjectiveESP()
+task.defer(UpdateObjectiveESP)
+end
+end,
+})
+ESPBox:AddToggle('HidingPlace', {
+Text = "Hiding Place",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateHidingPlaceESP) else ClearAllHidingPlaceESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = HidingPlaceColor,
+Title = "Hiding Place ESP Color",
+Callback = function(Value)
+HidingPlaceColor = Value
+if Toggles.HidingPlace and Toggles.HidingPlace.Value then
+ClearAllHidingPlaceESP()
+task.defer(UpdateHidingPlaceESP)
+end
+end,
+})
+ESPBox:AddToggle('GateLever', {
+Text = "Gate Lever",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateGateLeverESP) else ClearAllGateLeverESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = LeverColor,
+Title = "Gate Lever ESP Color",
+Callback = function(Value)
+LeverColor = Value
+if Toggles.GateLever and Toggles.GateLever.Value then
+ClearAllGateLeverESP()
+task.defer(UpdateGateLeverESP)
+end
+end,
+})
+ESPBox:AddToggle('Books', {
+Text = "Library Book",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateBookESP) else ClearAllBookESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = BookColor,
+Title = "Library ESP Color",
+Callback = function(Value)
+BookColor = Value
+if Toggles.Books and Toggles.Books.Value then
+ClearAllBookESP()
+task.defer(UpdateBookESP)
+end
+end,
+})
+ESPBox:AddToggle('Breakers', {
+Text = "Breaker",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateBreakerESP) else ClearAllBreakerESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = BreakerColor,
+Title = "Breaker ESP Color",
+Callback = function(Value)
+BreakerColor = Value
+if Toggles.Breakers and Toggles.Breakers.Value then
+ClearAllBreakerESP()
+task.defer(UpdateBreakerESP)
+end
+end,
+})
+ESPBox:AddToggle('Gold', {
+Text = "Gold",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateGoldESP) else ClearAllGoldESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = GoldColor,
+Title = "Gold ESP Color",
+Callback = function(Value)
+GoldColor = Value
+if Toggles.Gold and Toggles.Gold.Value then
+ClearAllGoldESP()
+task.defer(UpdateGoldESP)
+end
+end,
+})
+ESPBox:AddToggle('Entity', {
+Text = "Entity",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateEntityESP) else ClearAllEntityESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = EntityColor,
+Title = "Entity ESP Color",
+Callback = function(Value)
+EntityColor = Value
+if Toggles.Entity and Toggles.Entity.Value then
+ClearAllEntityESP()
+task.defer(UpdateEntityESP)
+end
+end,
+})
+ESPBox:AddToggle('Ladder', {
+Text = "Ladder",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateLadderESP) else ClearAllLadderESP() end
+end
+}):AddColorPicker("ColorPickerLadder", {
+Default = LadderColor,
+Title = "Ladder ESP Color",
+Callback = function(Value)
+LadderColor = Value
+if Toggles.Ladder and Toggles.Ladder.Value then
+ClearAllLadderESP()
+task.defer(UpdateLadderESP)
+end
+end,
+})
+ESPBox:AddToggle('Fuse', {
+Text = "Fuse",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateFuseESP) else ClearAllFuseESP() end
+end
+}):AddColorPicker("ColorPickerFuse", {
+Default = FuseColor,
+Title = "Fuse ESP Color",
+Callback = function(Value)
+FuseColor = Value
+if Toggles.Fuse and Toggles.Fuse.Value then
+ClearAllFuseESP()
+task.defer(UpdateFuseESP)
+end
+end,
+})
+local ESPWatch = {
+["Door"] = UpdateDoorESP,
+["KeyObtain"] = UpdateDoorESP,
+["ElectrialKeyObtain"] = UpdateDoorESP,
+["MinesAnchor"] = UpdateObjectiveESP,
+["LeverForGate"] = UpdateGateLeverESP,
+["LiveHintBook"] = UpdateBookESP,
+["LiveBreakerPolePickup"] = UpdateBreakerESP,
+["GoldPile"] = UpdateGoldESP,
+["Ladder"] = UpdateLadderESP,
+["FuseObtain"] = UpdateFuseESP,
+["MinesGenerator"] = UpdateFuseESP,
+["MinesGateButton"] = UpdateFuseESP,
+}
+table.insert(Connections, LocalPlayer:GetAttributeChangedSignal("CurrentRoom"):Connect(function()
+task.defer(UpdateAllESP)
+task.defer(ScanNotifyEntities)
+end))
+table.insert(Connections, workspace.DescendantAdded:Connect(function(v)
+local n = v.Name
+local fn = ESPWatch[n]
+if fn then task.defer(fn) end
+if Items[n] then task.defer(UpdateObjectiveESP) end
+if HidingPlaces[n] then task.defer(UpdateHidingPlaceESP) end
+if EntityAll[n] then
+task.defer(UpdateEntityESP)
+if NotifyOptionKey[n] then CheckAndNotifyEntity(v) end
+end
+end))
+table.insert(Connections, workspace.ChildAdded:Connect(function(v)
+local n = v.Name
+if EntityAll[n] then
+task.defer(UpdateEntityESP)
+if NotifyOptionKey[n] then CheckAndNotifyEntity(v) end
+end
+end))
+table.insert(Connections, workspace.ChildRemoved:Connect(function(v)
+if EntityAll[v.Name] then
+RemoveEntityESP(v)
+end
+end))
+end)
+CameraBox:AddSlider("FOV", {
+Text = "FOV",
+Default = 70,
+Min = 70,
+Max = 120,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Field of View",
+})
+CameraBox:AddDivider()
+CameraBox:AddToggle('ThirdPerson',{
+Text = "Third Person",
+Default = false
+}):AddKeyPicker("ThirdpersonKeybind", {
+Def
