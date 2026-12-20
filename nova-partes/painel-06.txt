@@ -1,0 +1,464 @@
+le.clear(EntityActiveESP)
+table.clear(EntityRoomCache)
+table.clear(EntityStringCache)
+end
+local function ProcessRoomEntities(roomFolder, roomNum)
+if not roomFolder then return end
+roomNum = tonumber(roomNum) or 0
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+local isCurrent = (roomNum == currentRoomNum)
+for _, v in ipairs(roomFolder:GetDescendants()) do
+local n = v.Name
+local label = EntityNear[n]
+if label then
+if n ~= "Snare" or v:FindFirstChild("Hitbox") then
+AddEntityESP(v, label, EntityColor, roomNum)
+end
+elseif n == "DoorFake" then
+if v.Parent and v.Parent.Name == "SideroomDupe" then
+local fake = v:FindFirstChild("Door")
+if fake then AddEntityESP(fake, "Dupe", EntityColor, roomNum) end
+end
+elseif n == "GiggleCeiling" then
+if v:FindFirstChild("Hitbox") then
+AddEntityESP(v, "Giggle", EntityColor, roomNum)
+end
+elseif isCurrent then
+label = EntityCurrent[n]
+if label then
+AddEntityESP(v, label, EntityColor, roomNum)
+elseif EntityRoom150[n] and currentRoomNum == 150 then
+AddEntityESP(v, EntityRoom150[n], EntityColor, roomNum)
+end
+end
+end
+end
+local function UpdateEntityESP()
+if not (Toggles.Entity and Toggles.Entity.Value) then return end
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+for part in pairs(EntityActiveESP) do
+if not part.Parent then RemoveEntityESP(part) end
+end
+CleanOldEntityRooms(currentRoomNum)
+local rooms = workspace:FindFirstChild("CurrentRooms")
+if rooms then
+ProcessRoomEntities(rooms:FindFirstChild(tostring(currentRoomNum)), currentRoomNum)
+ProcessRoomEntities(rooms:FindFirstChild(tostring(currentRoomNum + 1)), currentRoomNum + 1)
+end
+for _, v in ipairs(workspace:GetChildren()) do
+local n = v.Name
+local label = EntityGlobal[n]
+if label then
+AddEntityESP(v, label, EntityColor, nil)
+else
+label = EntityNear[n]
+if label then
+AddEntityESP(v, label, EntityColor, currentRoomNum)
+end
+end
+end
+end
+local NotifiedEntities = {}
+local NotifyNames = {
+["RushMoving"] = "Rush",
+["AmbushMoving"] = "Ambush",
+["A60"] = "A-60",
+["A120"] = "A-120",
+["GlitchRush"] = "Glitch Rush",
+["GlitchAmbush"] = "Glitch Ambush",
+["Eyes"] = "Eyes",
+["Lookman"] = "Eyes",
+["BackdoorRush"] = "Blitz",
+["BackdoorLookman"] = "Lookman",
+["JeffTheKiller"] = "Jeff",
+}
+local NotifyOptionKey = {
+["RushMoving"] = "Rush",
+["AmbushMoving"] = "Ambush",
+["A60"] = "A-60",
+["A120"] = "A-120",
+["GlitchRush"] = "GlitchRush",
+["GlitchAmbush"] = "GlitchAmbush",
+["Eyes"] = "Eyes",
+["Lookman"] = "Eyes",
+["BackdoorRush"] = "Blitz",
+["BackdoorLookman"] = "Lookman",
+["JeffTheKiller"] = "Jeff",
+}
+local function CheckAndNotifyEntity(entity)
+if not entity then return end
+if NotifiedEntities[entity] then return end
+if not (Toggles.NotifySpawn and Toggles.NotifySpawn.Value) then return end
+local key = NotifyOptionKey[entity.Name]
+if not key then return end
+local selected = Options.Notify and Options.Notify.Value
+if type(selected) ~= "table" or not selected[key] then return end
+NotifiedEntities[entity] = true
+local con
+con = entity.AncestryChanged:Connect(function(_, parent)
+if not parent then
+NotifiedEntities[entity] = nil
+if con then con:Disconnect() con = nil end
+end
+end)
+table.insert(Connections, con)
+Notify(NotifyNames[entity.Name] .. " has Spawned", 5)
+end
+local function ScanNotifyEntities()
+if not (Toggles.NotifySpawn and Toggles.NotifySpawn.Value) then return end
+for _, v in ipairs(workspace:GetChildren()) do
+if NotifyOptionKey[v.Name] then
+CheckAndNotifyEntity(v)
+end
+end
+end
+local function UpdateAllESP()
+UpdateDoorESP()
+UpdateObjectiveESP()
+UpdateHidingPlaceESP()
+UpdateGateLeverESP()
+UpdateBookESP()
+UpdateBreakerESP()
+UpdateGoldESP()
+UpdateLadderESP()
+UpdateFuseESP()
+UpdateEntityESP()
+end
+local function ClearAllESP()
+ClearAllDoorESP()
+ClearAllObjectiveESP()
+ClearAllHidingPlaceESP()
+ClearAllGateLeverESP()
+ClearAllBookESP()
+ClearAllBreakerESP()
+ClearAllGoldESP()
+ClearAllLadderESP()
+ClearAllFuseESP()
+ClearAllEntityESP()
+table.clear(NotifiedEntities)
+end
+ESPHooks.UpdateAll = UpdateAllESP
+ESPHooks.ClearAll = ClearAllESP
+ESPHooks.ScanNotify = ScanNotifyEntities
+ESPHooks.CheckNotify = CheckAndNotifyEntity
+ESPBox:AddToggle('Door', {
+Text = "Door",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateDoorESP) else ClearAllDoorESP() end
+end
+}):AddColorPicker("ColorPicker2", {
+Default = DoorColor,
+Title = "Door ESP Color",
+Callback = function(Value)
+DoorColor = Value
+if Toggles.Door and Toggles.Door.Value then
+ClearAllDoorESP()
+task.defer(UpdateDoorESP)
+end
+end,
+})
+ESPBox:AddToggle('Objective', {
+Text = "Objective",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateObjectiveESP) else ClearAllObjectiveESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = ItemsColor,
+Title = "Objective ESP Color",
+Callback = function(Value)
+ItemsColor = Value
+if Toggles.Objective and Toggles.Objective.Value then
+ClearAllObjectiveESP()
+task.defer(UpdateObjectiveESP)
+end
+end,
+})
+ESPBox:AddToggle('HidingPlace', {
+Text = "Hiding Place",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateHidingPlaceESP) else ClearAllHidingPlaceESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = HidingPlaceColor,
+Title = "Hiding Place ESP Color",
+Callback = function(Value)
+HidingPlaceColor = Value
+if Toggles.HidingPlace and Toggles.HidingPlace.Value then
+ClearAllHidingPlaceESP()
+task.defer(UpdateHidingPlaceESP)
+end
+end,
+})
+ESPBox:AddToggle('GateLever', {
+Text = "Gate Lever",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateGateLeverESP) else ClearAllGateLeverESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = LeverColor,
+Title = "Gate Lever ESP Color",
+Callback = function(Value)
+LeverColor = Value
+if Toggles.GateLever and Toggles.GateLever.Value then
+ClearAllGateLeverESP()
+task.defer(UpdateGateLeverESP)
+end
+end,
+})
+ESPBox:AddToggle('Books', {
+Text = "Library Book",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateBookESP) else ClearAllBookESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = BookColor,
+Title = "Library ESP Color",
+Callback = function(Value)
+BookColor = Value
+if Toggles.Books and Toggles.Books.Value then
+ClearAllBookESP()
+task.defer(UpdateBookESP)
+end
+end,
+})
+ESPBox:AddToggle('Breakers', {
+Text = "Breaker",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateBreakerESP) else ClearAllBreakerESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = BreakerColor,
+Title = "Breaker ESP Color",
+Callback = function(Value)
+BreakerColor = Value
+if Toggles.Breakers and Toggles.Breakers.Value then
+ClearAllBreakerESP()
+task.defer(UpdateBreakerESP)
+end
+end,
+})
+ESPBox:AddToggle('Gold', {
+Text = "Gold",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateGoldESP) else ClearAllGoldESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = GoldColor,
+Title = "Gold ESP Color",
+Callback = function(Value)
+GoldColor = Value
+if Toggles.Gold and Toggles.Gold.Value then
+ClearAllGoldESP()
+task.defer(UpdateGoldESP)
+end
+end,
+})
+ESPBox:AddToggle('Entity', {
+Text = "Entity",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateEntityESP) else ClearAllEntityESP() end
+end
+}):AddColorPicker("ColorPicker3", {
+Default = EntityColor,
+Title = "Entity ESP Color",
+Callback = function(Value)
+EntityColor = Value
+if Toggles.Entity and Toggles.Entity.Value then
+ClearAllEntityESP()
+task.defer(UpdateEntityESP)
+end
+end,
+})
+ESPBox:AddToggle('Ladder', {
+Text = "Ladder",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateLadderESP) else ClearAllLadderESP() end
+end
+}):AddColorPicker("ColorPickerLadder", {
+Default = LadderColor,
+Title = "Ladder ESP Color",
+Callback = function(Value)
+LadderColor = Value
+if Toggles.Ladder and Toggles.Ladder.Value then
+ClearAllLadderESP()
+task.defer(UpdateLadderESP)
+end
+end,
+})
+ESPBox:AddToggle('Fuse', {
+Text = "Fuse",
+Default = false,
+Callback = function(Value)
+if Value then task.defer(UpdateFuseESP) else ClearAllFuseESP() end
+end
+}):AddColorPicker("ColorPickerFuse", {
+Default = FuseColor,
+Title = "Fuse ESP Color",
+Callback = function(Value)
+FuseColor = Value
+if Toggles.Fuse and Toggles.Fuse.Value then
+ClearAllFuseESP()
+task.defer(UpdateFuseESP)
+end
+end,
+})
+local ESPWatch = {
+["Door"] = UpdateDoorESP,
+["KeyObtain"] = UpdateDoorESP,
+["ElectrialKeyObtain"] = UpdateDoorESP,
+["MinesAnchor"] = UpdateObjectiveESP,
+["LeverForGate"] = UpdateGateLeverESP,
+["LiveHintBook"] = UpdateBookESP,
+["LiveBreakerPolePickup"] = UpdateBreakerESP,
+["GoldPile"] = UpdateGoldESP,
+["Ladder"] = UpdateLadderESP,
+["FuseObtain"] = UpdateFuseESP,
+["MinesGenerator"] = UpdateFuseESP,
+["MinesGateButton"] = UpdateFuseESP,
+}
+table.insert(Connections, LocalPlayer:GetAttributeChangedSignal("CurrentRoom"):Connect(function()
+task.defer(UpdateAllESP)
+task.defer(ScanNotifyEntities)
+end))
+table.insert(Connections, workspace.DescendantAdded:Connect(function(v)
+local n = v.Name
+local fn = ESPWatch[n]
+if fn then task.defer(fn) end
+if Items[n] then task.defer(UpdateObjectiveESP) end
+if HidingPlaces[n] then task.defer(UpdateHidingPlaceESP) end
+if EntityAll[n] then
+task.defer(UpdateEntityESP)
+if NotifyOptionKey[n] then CheckAndNotifyEntity(v) end
+end
+end))
+table.insert(Connections, workspace.ChildAdded:Connect(function(v)
+local n = v.Name
+if EntityAll[n] then
+task.defer(UpdateEntityESP)
+if NotifyOptionKey[n] then CheckAndNotifyEntity(v) end
+end
+end))
+table.insert(Connections, workspace.ChildRemoved:Connect(function(v)
+if EntityAll[v.Name] then
+RemoveEntityESP(v)
+end
+end))
+end)
+CameraBox:AddSlider("FOV", {
+Text = "FOV",
+Default = 70,
+Min = 70,
+Max = 120,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Field of View",
+})
+CameraBox:AddDivider()
+CameraBox:AddToggle('ThirdPerson',{
+Text = "Third Person",
+Default = false
+}):AddKeyPicker("ThirdpersonKeybind", {
+Default = "T", 	SyncToggleState = true,
+Mode = "Toggle", 
+Text = "Third Person", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+CameraBox:AddSlider("X", {
+Text = "X",
+Default = 2,
+Min = -10,
+Max = 10,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "X",
+})
+CameraBox:AddSlider("Y", {
+Text = "Y",
+Default = 0,
+Min = -10,
+Max = 10,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Y",
+})
+CameraBox:AddSlider("Z", {
+Text = "Z",
+Default = 4,
+Min = -10,
+Max = 10,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Z",
+})
+CameraBox:AddToggle('NoCamShake',{
+Text = "No Camera Shake",
+Disabled = not require and true or false,
+})
+local OldMinZoom = LocalPlayer.CameraMinZoomDistance
+local OldMaxZoom  = LocalPlayer.CameraMaxZoomDistance
+CameraBox:AddToggle('Freecam',{
+Text = "Freecam",
+Default = false,
+Callback = function(Value)
+if not Value then
+local fcPart = workspace:FindFirstChild("FreecamPart")
+if fcPart then
+fcPart:Destroy()
+local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+if root then root.Anchored = false end
+LocalPlayer.CameraMinZoomDistance = LocalPlayer:GetAttribute("fc_om") or 0.5
+LocalPlayer.CameraMaxZoomDistance = LocalPlayer:GetAttribute("fc_ox") or 128
+end
+end
+end
+}):AddKeyPicker("FreecamKeybind", {
+Default = "B", 	SyncToggleState = true,
+Mode ="Toggle" , 
+Text = "Freecam", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+CameraBox:AddToggle('NoScenes',{
+Text = "No Cutscenes",
+Default = false,
+Callback = function(Value)
+local Cutscene = RemoteListener:FindFirstChild("Cutscenes") or RemoteListener:FindFirstChild("Cutscenes_")
+if Value then
+Cutscene.Name = "Cutscenes_"
+else
+Cutscene.Name = "Cutscenes"
+end
+end
+})
+NotifyBox:AddDropdown("Notify", {
+Values = { "Rush","Ambush","GlitchRush","GlitchAmbush","A-60","A-120","Eyes","Blitz","Lookman","Jeff"},
+Default = 1, 	Multi = true, 
+Text = "Choose to Notify",
+Callback = function(Value)
+end,
+})
+NotifyBox:AddToggle('NotifySpawn',{
+Text = "Notify Entity",
+Default = fal
