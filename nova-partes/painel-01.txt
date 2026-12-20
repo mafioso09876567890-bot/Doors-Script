@@ -1,0 +1,331 @@
+-- Nova Hub personalizado para Queco, baseado no projeto de kuksikoid/Doors-Script.
+-- ESP 3D com Highlight; somente o número da porta recebe rótulo.
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
+local PathfindingService = game:GetService("PathfindingService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
+repeat task.wait() until game:IsLoaded()
+if game:GetService("Players").LocalPlayer:GetAttribute("NovaLoaded") then
+if getgenv().Library then
+getgenv().Library:Notify("Nova Hub 『 Already Loaded 』",4)
+else
+print("Nova Hub 『 Already Loaded 』")
+end
+return end
+game:GetService("Players").LocalPlayer:SetAttribute("NovaLoaded",true)
+local LibraryName = 'Nova Hub'
+repeat task.wait() until LocalPlayer.Character
+-- Os complementos continuam usando a Linoria original; a interface é a versão personalizada.
+local repo = 'https://raw.githubusercontent.com/mstudio45/LinoriaLib/main/'
+local Library = loadstring(game:HttpGet('https://raw.githubusercontent.com/mafioso09876567890-bot/Doors-Script/main/nova-linoria.lua'))()
+task.wait()
+local ThemeManager, SaveManager
+pcall(function() ThemeManager = loadstring(game:HttpGet(repo .. 'addons/ThemeManager.lua'))() end)
+pcall(function() SaveManager = loadstring(game:HttpGet(repo .. 'addons/SaveManager.lua'))() end)
+local ESPLibrary = loadstring(game:HttpGet("https://raw.githubusercontent.com/TheHunterSolo1/Scripts/main/ESPLibrary"))() 
+local HttpService = game:GetService("HttpService")
+if SaveManager then
+local oldSave = SaveManager.Save
+SaveManager.Save = function(self, name)
+if Library.KeybindFrame then
+local pos = Library.KeybindFrame.Position
+local data = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+getgenv().NovaHub_KeybindPos = data
+pcall(function()
+if writefile and self.Folder then
+writefile(self.Folder .. '/settings/' .. name .. '_keybindpos.json', HttpService:JSONEncode(data))
+end
+end)
+end
+return oldSave(self, name)
+end
+local oldLoad = SaveManager.Load
+SaveManager.Load = function(self, name)
+local result = oldLoad(self, name)
+pcall(function()
+if isfile and self.Folder and isfile(self.Folder .. '/settings/' .. name .. '_keybindpos.json') then
+local data = HttpService:JSONDecode(readfile(self.Folder .. '/settings/' .. name .. '_keybindpos.json'))
+if data and Library.KeybindFrame then
+Library.KeybindFrame.Position = UDim2.new(data[1], data[2], data[3], data[4])
+getgenv().NovaHub_KeybindPos = data
+end
+end
+end)
+return result
+end
+end
+local Options = Library.Options
+local Toggles = Library.Toggles
+local Connections = {}
+local Window = Library:CreateWindow({
+Title = LibraryName,
+Center = true,
+ToggleKeybind = Enum.KeyCode.RightControl,
+AutoShow = true,
+NotifySide = "Right",
+ShowCustomCursor = true,
+})
+if Library.KeybindFrame then
+if getgenv().NovaHub_KeybindPos then
+local p = getgenv().NovaHub_KeybindPos
+Library.KeybindFrame.Position = UDim2.new(p[1], p[2], p[3], p[4])
+end
+table.insert(Connections, Library.KeybindFrame:GetPropertyChangedSignal("Position"):Connect(function()
+local pos = Library.KeybindFrame.Position
+getgenv().NovaHub_KeybindPos = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+end))
+end
+local Notifying = "Library"
+local PlaySound = true
+local function Notify(txt, duration)
+Library:Notify(txt, duration)
+if PlaySound then
+local Sound = Instance.new("Sound", game:GetService("SoundService"))
+Sound.SoundId = "rbxassetid://101511361468852"
+Sound.PlaybackSpeed = 0.77
+Sound.Volume = 2
+Sound:Play()
+game:GetService("Debris"):AddItem(Sound, 3)
+end
+end
+local LocalESPRecords = {}
+local function GetESPAdornee(object)
+if not object then return nil end
+if object:IsA("Model") or object:IsA("BasePart") then return object end
+return object:FindFirstChildWhichIsA("BasePart", true)
+end
+local function CreateDoorNumber(adornee, number, color)
+local target = adornee:IsA("Model") and (adornee.PrimaryPart or adornee:FindFirstChildWhichIsA("BasePart", true)) or adornee
+if not target or not target:IsA("BasePart") then return nil end
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+if not playerGui then return nil end
+local gui = Instance.new("BillboardGui")
+gui.Name = "NovaDoorNumber3D"
+gui.Adornee = target
+gui.AlwaysOnTop = true
+gui.LightInfluence = 0
+gui.Size = UDim2.fromOffset(55, 24)
+gui.StudsOffsetWorldSpace = Vector3.new(0, target.Size.Y * 0.3, 0)
+gui.Parent = playerGui
+local label = Instance.new("TextLabel")
+label.Name = "DoorNumber"
+label.Size = UDim2.fromScale(1, 1)
+label.BackgroundTransparency = 1
+label.Text = number
+label.TextColor3 = color
+label.TextStrokeTransparency = 0
+label.TextScaled = true
+label.Font = Enum.Font.GothamBlack
+label.Parent = gui
+return gui
+end
+function AddESP(part,txt,color,isDoorNumber)
+if not part or not color then return end
+local data = LocalESPRecords[part]
+if not data then
+local adornee = GetESPAdornee(part)
+if not adornee then return end
+local highlight = Instance.new("Highlight")
+highlight.Name = "NovaESP3D"
+highlight.Adornee = adornee
+highlight.FillColor = color
+highlight.OutlineColor = color
+highlight.FillTransparency = 0.78
+highlight.OutlineTransparency = 0
+highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+highlight.Parent = workspace
+data = { highlight = highlight, refs = 0, numberRefs = 0, gui = nil }
+LocalESPRecords[part] = data
+else
+ data.highlight.FillColor = color
+ data.highlight.OutlineColor = color
+end
+data.refs = data.refs + 1
+if isDoorNumber and type(txt) == "string" and txt:match("^%d+$") then
+ data.numberRefs = data.numberRefs + 1
+ if not data.gui then data.gui = CreateDoorNumber(data.highlight.Adornee, txt, color) end
+end
+end
+function RemoveESP(part, isDoorNumber)
+local data = part and LocalESPRecords[part]
+if not data then return end
+data.refs = math.max(0, data.refs - 1)
+if isDoorNumber and data.numberRefs > 0 then data.numberRefs = data.numberRefs - 1 end
+if data.numberRefs == 0 and data.gui then data.gui:Destroy(); data.gui = nil end
+if data.refs == 0 then
+ if data.gui then data.gui:Destroy() end
+ if data.highlight then data.highlight:Destroy() end
+ LocalESPRecords[part] = nil
+end
+end
+function AddEntityESP(part,txt,color)
+if part:IsA("Model") then
+while not part.PrimaryPart do
+for _, v in pairs(part:GetChildren()) do
+if v:IsA("BasePart") then
+part.PrimaryPart = v
+end
+end
+task.wait()
+end
+if part.PrimaryPart then
+part.PrimaryPart.Transparency = 0.99
+end
+if not part:FindFirstChildOfClass("Humanoid") then
+Instance.new("Humanoid",part)
+end
+end
+if part.Name == "FigureRig" or part.Name == "FigureRagdoll" then
+part:WaitForChild("Root").Size = Vector3.new(0.001, 0.001, 0.001)
+end
+AddESP(part, txt, color)
+end
+function GetLibraryCode()
+local CodeLength = game.ReplicatedStorage.GameData.Floor.Value == "Fools" and 10 or 5
+local Slot = table.create(CodeLength, "_")
+local Paper
+for _, plr in pairs(Players:GetPlayers()) do
+local char = plr.Character
+if char then
+Paper = char:FindFirstChild("LibraryHintPaper") or char:FindFirstChild("LibraryHintPaperHard") or
+plr.Backpack:FindFirstChild("LibraryHintPaper") or plr.Backpack:FindFirstChild("LibraryHintPaperHard")
+if Paper then break end
+end
+end
+if not Paper then return table.concat(Slot) end
+local Hints = LocalPlayer.PlayerGui.PermUI.Hints:GetChildren()
+for _, i in pairs(Paper.UI:GetChildren()) do
+if i:IsA("ImageLabel") and i.Name ~= "Image" then
+local Pos = tonumber(i.Name)
+if Pos and Slot[Pos] then
+for _, v in pairs(Hints) do
+if v.Name == "Icon" and v.ImageRectOffset.X == i.ImageRectOffset.X then
+local Label = v:FindFirstChild("TextLabel")
+if Label then
+Slot[Pos] = Label.Text
+end
+break
+end
+end
+end
+end
+end
+return table.concat(Slot)
+end
+if workspace:FindFirstChild("Lobby") then
+local Tabs = {
+Main = Window:AddTab('Game', "star"),
+Settings = Window:AddTab('Settings',"settings"),
+}
+local Tp = Tabs.Main:AddLeftGroupbox("Teleport")
+Tp:AddLabel('Main menu appears after teleport', true)
+local function FastElevator(dest, settings)
+local Event = game:GetService("ReplicatedStorage"):FindFirstChild("RemotesFolder") and game:GetService("ReplicatedStorage").RemotesFolder:FindFirstChild("CreateElevator")
+if Event then
+Event:FireServer({
+Mods = {},
+Settings = settings or {},
+Destination = dest,
+FriendsOnly = false,
+MaxPlayers = "1"
+})
+end
+end
+Tp:AddButton("Teleport to Hotel", function() FastElevator("Hotel") end)
+Tp:AddButton("Teleport to Mines", function() FastElevator("Mines") end)
+Tp:AddButton("Teleport to Rooms (PRICE)", function() FastElevator("Rooms") end)
+Tp:AddButton("Teleport to Backdoors", function() FastElevator("Backdoor") end)
+Tp:AddButton("Teleport to Outdoors (FREE)", function() FastElevator("Garden") end)
+Tp:AddButton("Teleport to Retro Mode", function() FastElevator("Retro") end)
+Tp:AddButton("Teleport to Super Hard Mode", function() FastElevator("SuperHardMode") end)
+Tp:AddButton("Teleport to Endless", function() FastElevator("Endless") end)
+Tp:AddButton("Teleport to Rush Mode", function() FastElevator("Fools26") end)
+Tp:AddButton("Teleport to Battle Mode", function() FastElevator("Party") end)
+Tp:AddButton("Teleport to Chaos", function() FastElevator("Curated", { youtube = "", twitch = "" }) end)
+Tp:AddButton("Teleport to Daily Run", function() FastElevator("Daily") end)
+Tp:AddButton("Teleport to Cringles Workshop", function() FastElevator("CringlesWorkshop") end)
+Tp:AddButton("Teleport to Trick Or Treat", function() FastElevator("Halloween25") end)
+Tp:AddButton("Teleport to Hotel-", function() FastElevator("BeforePlus") end)
+local MenuGroup = Tabs.Settings:AddLeftGroupbox('UI Settings')
+local UtilityBox = Tabs.Settings:AddRightGroupbox('Hub Utilities')
+MenuGroup:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", { Default = "RightShift", NoUI = true, Text = "Menu keybind" })
+Library.ToggleKeybind = Options.MenuKeybind
+MenuGroup:AddToggle("ShowKeybinds", { Text = "Show Keybinds Overlay", Default = false }):OnChanged(function()
+Library.KeybindFrame.Visible = Toggles.ShowKeybinds.Value
+end)
+MenuGroup:AddToggle("ShowCustomCursor", {
+Text = "Custom Cursor",
+Default = true,
+Callback = function(Value)
+Library.ShowCustomCursor = Value
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddToggle('PlayNotifySound',{
+Text = "Play Notification Sound",
+Default = true,
+Callback = function(Value)
+PlaySound = Value
+end
+})
+MenuGroup:AddDropdown("NotificationSide", {
+Values = { "Left", "Right" },
+Default = "Right",
+Text = "Notification Side",
+Callback = function(Value)
+Library:SetNotifySide(Value)
+end,
+})
+MenuGroup:AddButton('Test Notification',function()
+Notify("Hello World",2)
+end)
+MenuGroup:AddDropdown("Library", {
+Values = { "Obsidian", "Linoria" },
+Default = 2,
+Text = "Library",
+Callback = function(Value)
+getgenv().ScriptLibrary = tostring(Value)
+Notify('Please Unload Script and Execute Again to Take Effect',4)
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddDropdown("DPIDropdown", {
+Values = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
+Default = "100%",
+Text = "DPI Scale",
+Callback = function(Value)
+Value = Value:gsub("%%", "")
+local DPI = tonumber(Value)
+Library:SetDPIScale(DPI)
+end,
+})
+UtilityBox:AddButton({
+Text = "Unload Hub",
+Func = function()
+LocalPlayer:SetAttribute("NovaLoaded", nil)
+if Library.KeybindFrame then
+local pos = Library.KeybindFrame.Position
+getgenv().NovaHub_KeybindPos = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+end
+for _, con in pairs(Connections) do con:Disconnect() end
+Library:Unload()
+ESPLibrary:Unload()
+end
+})
+if ThemeManager then
+ThemeManager:SetLibrary(Library)
+ThemeManager:SetFolder("NovaHub")
+end
+if SaveManager then
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+SaveManager:SetIgnoreIndexes({'MenuKeybind'})
+SaveManager:SetFolder("NovaHub/DOORSLOBBY")
+SaveManage
