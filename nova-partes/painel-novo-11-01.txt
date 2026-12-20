@@ -1,0 +1,208 @@
+== "TriggerEventCollision" then
+Notify("Deleting Seek", 3)
+local Part = v:FindFirstChild("Collision") or v.ChildAdded:Wait()
+if Part then
+Notify("DONT OPEN NEXT DOOR", 1)
+task.wait(0.1)
+for _, Item in pairs(v:GetChildren()) do
+if Item.Name == "Collision" then
+if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+if FireTouch then
+firetouchinterest(LocalPlayer.Character.HumanoidRootPart, Item, 0)
+task.wait()
+firetouchinterest(LocalPlayer.Character.HumanoidRootPart, Item, 1)
+end
+end
+end
+end
+task.wait(0.5)
+local Success = true
+for _, Item in pairs(v:GetChildren()) do
+if Item.Name == "Collision" then
+Success = false
+break
+end
+end
+if Success then
+Notify("Deleted Seek Successfully Open Next Door", 3)
+else
+Notify("Failed To Delete Seek Open Next Door", 3)
+end
+end
+end
+end
+if Toggles.SeekObf.Value then
+if v.Name == "Seek_Arm" or v.Name == "ChandelierObstruction" then
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart") then
+i.CanTouch = false
+end
+end
+end
+end
+if Toggles.AutoMinecart.Value then
+if v.Name == "DuckBoard" then
+table.insert(DuckBoards, v)
+end
+if string.find(v.Name, "MinecartNode") then
+table.insert(Nodes, v)
+end
+end
+if Toggles.AntiSeekFlood.Value then
+if v.Name == "SeekFloodline" then
+v.CanCollide = true
+end
+end
+if Toggles.ShowPath.Value then
+if v.Name == "SeekGuidingLight" then
+ShowSeekPath(v)
+end
+end
+if Toggles.DeleteFigureFE.Value then
+if v.Name == "FigureRig" or v.Name == "FigureRagdoll" then
+table.insert(Figures,v)
+end
+end
+if Toggles.PromptClip.Value then
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Clip", v.RequiresLineOfSight)
+v.RequiresLineOfSight = false
+end
+end
+if Toggles.AutoBreaker.Value then
+if v.Name == "ElevatorBreaker" then
+Breaker(v)
+end
+end
+if Toggles.PromptReach.Value then
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Range", v.MaxActivationDistance)
+v.MaxActivationDistance = v.MaxActivationDistance * 2
+end
+end
+if Toggles.Snare.Value then
+if  v.Name == "Snare" then
+local wait = 0
+repeat task.wait(0.01) wait = wait  + 0.01 until wait > 1 or v:FindFirstChild("Hitbox")
+if v:FindFirstChild("Hitbox") then
+v.Hitbox.CanTouch = false
+end
+end
+end
+if Toggles.AntiLava.Value then
+if v.Name == "Lava" then
+v.CanTouch = false
+end
+end
+if Toggles.AntiWall.Value then
+if v.Name == "ScaryWall" then
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart") then
+i.CanTouch = false
+end
+end
+end
+end
+if Toggles.RealBridge.Value then
+if v.Name == "Bridge" then
+if v.CanCollide == false then
+v.Transparency = 1
+end
+end
+end
+if Toggles.Dupe.Value then
+if v.Name == "DoorFake"  and v.Parent.Name == "SideroomDupe" then
+v:WaitForChild("Hidden",9e9).CanTouch = false
+end
+end
+if Toggles.FixBrokenBridge.Value then
+if v.Name == "Bridge" then
+FixBridge(v)
+end
+end
+if Toggles.AutoAnchorSolver.Value then
+if v.Name == "MinesAnchor" then
+table.insert(Anchors,v)
+end
+end
+if Toggles.GloomEggDamage.Value then
+if v.Name == "GloomEgg" then
+repeat task.wait() until v:FindFirstChildWhichIsA("BasePart")
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart")  then
+i.CanTouch = false
+end
+end
+end
+end
+if v:IsA("ProximityPrompt") then
+if not (PromptIgnore[v.Name] or  v.Parent.Name == "Padlock" or  v.Parent:GetAttribute("JeffShop"))  or v.Parent.Parent.Name == "RetroWardrobe" then
+table.insert(Interactions, v)
+end
+end
+if Toggles.Giggle.Value then
+if   v.Name == "GiggleCeiling" then
+repeat task.wait() until v:FindFirstChild("Hitbox")
+v.Hitbox.CanTouch = false
+end
+end
+if v:IsA("ProximityPrompt") then
+if Toggles.InstaInteract.Value then
+v:SetAttribute("Duration",v.HoldDuration)
+v.HoldDuration = 0
+end
+end
+end
+end))
+table.insert(Connections,workspace.DescendantRemoving:Connect(function(v)
+if Toggles.AutoInteract.Value then
+for i, g in pairs(Interactions) do
+if g ==  v then
+table.remove(Interactions, i)
+break
+end
+end
+end
+for i, g in pairs(Closets) do
+if v == g then
+table.remove(Closets, i)
+end
+end
+for i, k in pairs(Stored) do
+if v == k then
+table.remove(Stored, i)
+end
+end
+end))
+task.spawn(function()
+local MenuGroup = Tabs.Settings:AddLeftGroupbox('UI Settings')
+local UtilityBox = Tabs.Settings:AddRightGroupbox('Hub Utilities')
+MenuGroup:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", { Default = "RightShift", NoUI = true, Text = "Menu keybind" })
+Library.ToggleKeybind = Options.MenuKeybind
+MenuGroup:AddToggle("ShowKeybinds", { Text = "Show Keybinds Overlay", Default = false }):OnChanged(function()
+Library.KeybindFrame.Visible = Toggles.ShowKeybinds.Value
+end)
+MenuGroup:AddToggle("ShowCustomCursor", {
+Text = "Custom Cursor",
+Default = true,
+Callback = function(Value)
+Library.ShowCustomCursor = Value
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddToggle('PlayNotifySound',{
+Text = "Play Notification Sound",
+Default = true,
+Callback = function(Value)
+PlaySound = Value
+end
+})
+MenuGroup:AddDropdown("NotificationSide", {
+Values = { "Left", "Right" },
+Default = "Right",
+Text = "Notification Side",
+Callback = function(Value)
+Library:SetNotifySide(Value)
+end,
+})
+MenuGroup:AddButton('Test Notification',function

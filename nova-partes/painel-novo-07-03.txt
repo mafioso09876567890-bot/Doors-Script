@@ -1,0 +1,93 @@
+ault = "T", 	SyncToggleState = true,
+Mode = "Toggle", 
+Text = "Third Person", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+CameraBox:AddSlider("X", {
+Text = "X",
+Default = 2,
+Min = -10,
+Max = 10,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "X",
+})
+CameraBox:AddSlider("Y", {
+Text = "Y",
+Default = 0,
+Min = -10,
+Max = 10,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Y",
+})
+CameraBox:AddSlider("Z", {
+Text = "Z",
+Default = 4,
+Min = -10,
+Max = 10,
+Rounding = 1,
+Compact = false,
+Callback = function(Value)
+end,
+Tooltip = "Z",
+})
+CameraBox:AddToggle('NoCamShake',{
+Text = "No Camera Shake",
+Disabled = not require and true or false,
+})
+local OldMinZoom = LocalPlayer.CameraMinZoomDistance
+local OldMaxZoom  = LocalPlayer.CameraMaxZoomDistance
+CameraBox:AddToggle('Freecam',{
+Text = "Freecam",
+Default = false,
+Callback = function(Value)
+if not Value then
+local fcPart = workspace:FindFirstChild("FreecamPart")
+if fcPart then
+fcPart:Destroy()
+local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+if root then root.Anchored = false end
+LocalPlayer.CameraMinZoomDistance = LocalPlayer:GetAttribute("fc_om") or 0.5
+LocalPlayer.CameraMaxZoomDistance = LocalPlayer:GetAttribute("fc_ox") or 128
+end
+end
+end
+}):AddKeyPicker("FreecamKeybind", {
+Default = "B", 	SyncToggleState = true,
+Mode ="Toggle" , 
+Text = "Freecam", 	NoUI = false, 
+Callback = function(Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+CameraBox:AddToggle('NoScenes',{
+Text = "No Cutscenes",
+Default = false,
+Callback = function(Value)
+local Cutscene = RemoteListener:FindFirstChild("Cutscenes") or RemoteListener:FindFirstChild("Cutscenes_")
+if Value then
+Cutscene.Name = "Cutscenes_"
+else
+Cutscene.Name = "Cutscenes"
+end
+end
+})
+NotifyBox:AddDropdown("Notify", {
+Values = { "Rush","Ambush","GlitchRush","GlitchAmbush","A-60","A-120","Eyes","Blitz","Lookman","Jeff"},
+Default = 1, 	Multi = true, 
+Text = "Choose to Notify",
+Callback = function(Value)
+end,
+})
+NotifyBox:AddToggle('NotifySpawn',{
+Text = "Notify Entity",
+Default = fal
