@@ -1,0 +1,420 @@
+kgroundColor3 = "MainColor";
+        BorderColor3 = "OutlineColor";
+    })
+
+    Library:AddToRegistry(Label, {
+        TextColor3 = "FontColor",
+    })
+
+    local TooltipTable = {
+        Tooltip = Tooltip;
+        Disabled = false;
+
+        Signals = {};
+    }
+    local IsHovering = false
+
+    local function UpdateText(Text)
+        if Text == nil then return end
+
+        local X, Y = Library:GetTextBounds(Text, Library.Font, 14 * DPIScale)
+
+        Label.Text = Text
+        Tooltip.Size = UDim2.fromOffset(X + 5, Y + 4)
+        Label.Size = UDim2.fromOffset(X, Y)
+    end
+
+    local function GiveSignal(Connection: RBXScriptConnection | RBXScriptSignal)
+        local ConnectionType = typeof(Connection)
+        if Connection and (ConnectionType == "RBXScriptConnection" or ConnectionType == "RBXScriptSignal") then
+            table.insert(TooltipTable.Signals, Connection)
+        end
+
+        return Connection
+    end
+
+    UpdateText(InfoStr)
+
+    GiveSignal(HoverInstance.MouseEnter:Connect(function()
+        if Library:MouseIsOverOpenedFrame() then
+            Tooltip.Visible = false
+            return
+        end
+
+        if not TooltipTable.Disabled then
+            if InfoStr == nil or InfoStr == "" then
+                Tooltip.Visible = false
+                return
+            end
+
+            if Label.Text ~= InfoStr then
+                UpdateText(InfoStr)
+            end
+        else
+            if DisabledInfoStr == nil or DisabledInfoStr == "" then
+                Tooltip.Visible = false
+                return
+            end
+
+            if Label.Text ~= DisabledInfoStr then 
+                UpdateText(DisabledInfoStr)
+            end
+        end
+
+        IsHovering = true
+
+        Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
+        Tooltip.Visible = true
+
+        while IsHovering do
+            if TooltipTable.Disabled == true and DisabledInfoStr == nil then break end
+
+            RunService.Heartbeat:Wait()
+            Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
+        end
+
+        IsHovering = false
+        Tooltip.Visible = false
+    end))
+
+    GiveSignal(HoverInstance.MouseLeave:Connect(function()
+        IsHovering = false
+        Tooltip.Visible = false
+    end))
+    
+    if LibraryMainOuterFrame then
+        GiveSignal(LibraryMainOuterFrame:GetPropertyChangedSignal("Visible"):Connect(function()
+            if LibraryMainOuterFrame.Visible == false then
+                IsHovering = false
+                Tooltip.Visible = false
+            end
+        end))
+    end
+
+    function TooltipTable:Destroy()
+        for Idx = #TooltipTable.Signals, 1, -1 do
+            local Connection = table.remove(TooltipTable.Signals, Idx)
+            if Connection and Connection.Connected then
+                Connection:Disconnect()
+            end
+        end
+
+        Tooltip:Destroy()
+    end
+
+    table.insert(Tooltips, TooltipTable)
+    return TooltipTable
+end
+
+function Library:MouseIsOverFrame(Frame, Input)
+    local Pos = Mouse
+    if Library.IsMobile and Input then 
+        Pos = Input.Position
+    end
+
+    local AbsPos, AbsSize = Frame.AbsolutePosition, Frame.AbsoluteSize
+    if Pos.X >= AbsPos.X and Pos.X <= AbsPos.X + AbsSize.X
+        and Pos.Y >= AbsPos.Y and Pos.Y <= AbsPos.Y + AbsSize.Y then
+
+        return true
+    end
+
+    return false
+end
+
+function Library:IsFrameInsideDialog(Frame)
+    if not Library.ActiveDialog then return false end
+
+    local Pos = Frame.AbsolutePosition
+    local AbsPos, AbsSize = Library.ActiveDialog.Container.AbsolutePosition, Library.ActiveDialog.Container.AbsoluteSize
+   
+    if Pos.X >= AbsPos.X and Pos.X <= AbsPos.X + AbsSize.X
+        and Pos.Y >= AbsPos.Y and Pos.Y <= AbsPos.Y + AbsSize.Y then
+
+        return true
+    end
+
+    return false
+end
+
+function Library:MouseIsOverOpenedFrame(Input)
+    -- Inside active dialog
+    if Library.ActiveDialog then
+        if Library:MouseIsOverFrame(Library.ActiveDialog.Container, Input) then
+            return false
+        end
+
+        return true
+    end
+
+    -- Inside opened frames
+    for Frame, _ in next, Library.OpenedFrames do
+        if Library:MouseIsOverFrame(Frame, Input) then
+            return true
+        end
+    end
+
+    return false
+end
+
+function Library:OnHighlight(HighlightInstance, Instance, Properties, PropertiesDefault, condition)
+    local function undoHighlight()
+        local Reg = Library.RegistryMap[Instance]
+
+        for Property, ColorIdx in next, PropertiesDefault do
+            Instance[Property] = Library[ColorIdx] or ColorIdx
+
+            if Reg and Reg.Properties[Property] then
+                Reg.Properties[Property] = ColorIdx
+            end
+        end
+    end
+
+    local function doHighlight()
+        if condition and not condition() then 
+            undoHighlight()
+            return 
+        end
+
+        if Library.ActiveDialog and not Library:IsFrameInsideDialog(Instance) then
+            undoHighlight()
+            return
+        end
+
+        local Reg = Library.RegistryMap[Instance]
+
+        for Property, ColorIdx in next, Properties do
+            Instance[Property] = Library[ColorIdx] or ColorIdx
+
+            if Reg and Reg.Properties[Property] then
+                Reg.Properties[Property] = ColorIdx
+            end
+        end
+    end
+
+    HighlightInstance.MouseEnter:Connect(doHighlight)
+    HighlightInstance.MouseMoved:Connect(doHighlight)
+    HighlightInstance.MouseLeave:Connect(undoHighlight)
+end
+
+function Library:UpdateDependencyBoxes()
+    for _, Depbox in next, Library.DependencyBoxes do
+        Depbox:Update()
+    end
+end
+
+function Library:UpdateDependencyGroupboxes()
+    for _, Depbox in next, Library.DependencyGroupboxes do
+        Depbox:Update()
+    end
+end
+
+function Library:MapValue(Value, MinA, MaxA, MinB, MaxB)
+    return (1 - ((Value - MinA) / (MaxA - MinA))) * MinB + ((Value - MinA) / (MaxA - MinA)) * MaxB
+end
+
+function Library:GetTextBounds(Text, Font, Size, Resolution)
+    -- Ignores rich text formatting --
+    if typeof(Resolution) == "number" then
+        Resolution = Vector2.new(Resolution, 10000)
+    end
+
+    local Bounds = TextService:GetTextSize(Text:gsub("<%/?[%w:]+[^>]*>", ""), Size, Font, Resolution or Vector2.new(1920, 1080))
+    return Bounds.X, Bounds.Y
+end
+
+function Library:GetDarkerColor(Color)
+    local H, S, V = Color3.toHSV(Color)
+    return Color3.fromHSV(H, S, V / 1.5)
+end
+Library.AccentColorDark = Library:GetDarkerColor(Library.AccentColor)
+
+function Library:AddToRegistry(Instance, Properties, IsHud)
+    local Idx = #Library.Registry + 1
+    local Data = {
+        Instance = Instance;
+        Properties = Properties;
+        Idx = Idx;
+    }
+
+    table.insert(Library.Registry, Data)
+    Library.RegistryMap[Instance] = Data
+
+    if IsHud then
+        table.insert(Library.HudRegistry, Data)
+    end
+end
+
+function Library:RemoveFromRegistry(Instance)
+    local Data = Library.RegistryMap[Instance]
+
+    if Data then
+        for Idx = #Library.Registry, 1, -1 do
+            if Library.Registry[Idx] == Data then
+                table.remove(Library.Registry, Idx)
+            end
+        end
+
+        for Idx = #Library.HudRegistry, 1, -1 do
+            if Library.HudRegistry[Idx] == Data then
+                table.remove(Library.HudRegistry, Idx)
+            end
+        end
+
+        Library.RegistryMap[Instance] = nil
+    end
+end
+
+function Library:UpdateColorsUsingRegistry()
+    -- TODO: Could have an "active" list of objects
+    -- where the active list only contains Visible objects.
+
+    -- IMPL: Could setup .Changed events on the AddToRegistry function
+    -- that listens for the "Visible" propert being changed.
+    -- Visible: true => Add to active list, and call UpdateColors function
+    -- Visible: false => Remove from active list.
+
+    -- The above would be especially efficient for a rainbow menu color or live color-changing.
+
+    for Idx, Object in next, Library.Registry do
+        for Property, ColorIdx in next, Object.Properties do
+            if typeof(ColorIdx) == "string" then
+                Object.Instance[Property] = Library[ColorIdx]
+            elseif typeof(ColorIdx) == "function" then
+                Object.Instance[Property] = ColorIdx()
+            end
+        end
+    end
+end
+
+function Library:GiveSignal(Connection: RBXScriptConnection | RBXScriptSignal) -- Only used for signals not attached to library instances, as those should be cleaned up on object destruction by Roblox
+    local ConnectionType = typeof(Connection)
+    if Connection and (ConnectionType == "RBXScriptConnection" or ConnectionType == "RBXScriptSignal") then
+        table.insert(Library.Signals, Connection)
+    end
+
+    return Connection
+end
+
+function Library:Unload()
+    for Idx = #Library.Signals, 1, -1 do
+        local Connection = table.remove(Library.Signals, Idx)
+        if Connection and Connection.Connected then
+            Connection:Disconnect()
+        end
+    end
+
+    for _, UnloadCallback in Library.UnloadSignals do
+        Library:SafeCallback(UnloadCallback)
+    end
+
+    for _, Tooltip in Tooltips do
+        Library:SafeCallback(Tooltip.Destroy, Tooltip)
+    end
+
+    Library.Unloaded = true
+    ScreenGui:Destroy()
+
+    getgenv().Linoria = nil
+end
+
+function Library:OnUnload(Callback)
+    table.insert(Library.UnloadSignals, Callback)
+end
+
+Library:GiveSignal(ScreenGui.DescendantRemoving:Connect(function(Instance)
+    if Library.Unloaded then
+        return
+    end
+
+    if Library.RegistryMap[Instance] then
+        Library:RemoveFromRegistry(Instance)
+    end
+end))
+
+--// Templates \\--
+local Templates = { -- TO-DO: do it for missing elements.
+    --// Window \\--
+    Window = {
+        Title = "No Title",
+        AutoShow = false,
+        Position = UDim2.fromOffset(175, 50),
+        Size = UDim2.fromOffset(0, 0),
+        AnchorPoint = Vector2.zero,
+        TabPadding = 1,
+        MenuFadeTime = 0.2,
+        NotifySide = "Left",
+        ShowCustomCursor = true,
+        UnlockMouseWhileOpen = true,
+        Center = false
+    },
+
+    --// Elements \\--
+    Video = {
+        Video = "",
+        Looped = false,
+        Playing = false,
+        Volume = 1,
+        Height = 200,
+        Visible = true,
+    },
+    UIPassthrough = {
+        Instance = nil,
+        Height = 24,
+        Visible = true,
+    }
+}
+
+--// Addons \\--
+local BaseAddons = {}
+do
+    local BaseAddonsFuncs = {}
+
+        function BaseAddonsFuncs:AddKeyPicker(Idx, Info)
+        local ParentObj = self
+        local ToggleLabel = self.TextLabel
+        --local Container = self.Container;
+
+        assert(Info.Default, string.format("AddKeyPicker (IDX: %s): Missing default value.", tostring(Idx)))
+
+        local KeyPicker = {
+            Value = nil; -- Key
+            Modifiers = {}; -- Modifiers
+            DisplayValue = nil; -- Picker Text
+
+            Toggled = false;
+            Mode = Info.Mode or "Toggle"; -- Always, Toggle, Hold, Press
+            Type = "KeyPicker";
+            Callback = Info.Callback or function(Value) end;
+            ChangedCallback = Info.ChangedCallback or function(New) end;
+            SyncToggleState = Info.SyncToggleState or false;
+        }
+
+        if KeyPicker.Mode == "Press" then
+            assert(ParentObj.Type == "Label", "KeyPicker with the mode \"Press\" can be only applied on Labels.")
+            
+            KeyPicker.SyncToggleState = false
+            Info.Modes = { "Press" }
+            Info.Mode = "Press"
+        end
+
+        if KeyPicker.SyncToggleState then
+            Info.Modes = { "Toggle", "Hold" }
+
+            if not table.find(Info.Modes, Info.Mode) then
+                Info.Mode = "Toggle"
+            end
+        end
+
+        local Picking = false
+
+        -- Special Keys
+        local SpecialKeys = {
+            ["MB1"] = Enum.UserInputType.MouseButton1,
+            ["MB2"] = Enum.UserInputType.MouseButton2,
+            ["MB3"] = Enum.UserInputType.MouseButton3
+        }
+
+        local SpecialKeysInput = {
+            [Enum.UserInputType.MouseButton1] = "MB1",
+ 
