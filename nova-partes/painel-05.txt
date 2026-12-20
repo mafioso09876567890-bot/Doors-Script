@@ -1,0 +1,381 @@
+ function CleanOldBookRooms(currentRoomNum)
+currentRoomNum = tonumber(currentRoomNum) or 0
+for roomNum, parts in pairs(BookRoomCache) do
+if roomNum < currentRoomNum or roomNum > (currentRoomNum + 1) then
+for i = 1, #parts do RemoveBookESP(parts[i]) end
+BookRoomCache[roomNum] = nil
+end
+end
+end
+local function ClearAllBookESP()
+for part in pairs(BookActiveESP) do
+RemoveESP(part)
+end
+table.clear(BookActiveESP)
+table.clear(BookRoomCache)
+table.clear(BookStringCache)
+end
+local function ProcessRoomBooks(roomFolder, roomNum)
+if not roomFolder then return end
+if (tonumber(roomNum) or 0) ~= 50 then return end
+local cached = BookStringCache["Book"]
+if not cached then
+cached = "Library Book"
+BookStringCache["Book"] = cached
+end
+for _, v in ipairs(roomFolder:GetDescendants()) do
+if v.Name == "LiveHintBook" then
+AddBookESP(v, cached, BookColor, roomNum)
+end
+end
+end
+local function UpdateBookESP()
+if not (Toggles.Books and Toggles.Books.Value) then return end
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+CleanOldBookRooms(currentRoomNum)
+local rooms = workspace:FindFirstChild("CurrentRooms")
+if not rooms then return end
+ProcessRoomBooks(rooms:FindFirstChild(tostring(currentRoomNum)), currentRoomNum)
+ProcessRoomBooks(rooms:FindFirstChild(tostring(currentRoomNum + 1)), currentRoomNum + 1)
+end
+local BreakerActiveESP = {}
+local BreakerRoomCache = {}
+local BreakerStringCache = {}
+local function RemoveBreakerESP(part)
+if part and BreakerActiveESP[part] then
+BreakerActiveESP[part] = nil
+RemoveESP(part)
+end
+end
+local function AddBreakerESP(part, txt, color, roomNum)
+if not part then return end
+local data = BreakerActiveESP[part]
+if data and data.text == txt then return end
+if data then RemoveESP(part) end
+BreakerActiveESP[part] = { text = txt, room = roomNum }
+if roomNum then
+local bucket = BreakerRoomCache[roomNum]
+if not bucket then bucket = {} BreakerRoomCache[roomNum] = bucket end
+table.insert(bucket, part)
+end
+AddESP(part, txt, color)
+end
+local function CleanOldBreakerRooms(currentRoomNum)
+currentRoomNum = tonumber(currentRoomNum) or 0
+for roomNum, parts in pairs(BreakerRoomCache) do
+if roomNum < currentRoomNum or roomNum > (currentRoomNum + 1) then
+for i = 1, #parts do RemoveBreakerESP(parts[i]) end
+BreakerRoomCache[roomNum] = nil
+end
+end
+end
+local function ClearAllBreakerESP()
+for part in pairs(BreakerActiveESP) do
+RemoveESP(part)
+end
+table.clear(BreakerActiveESP)
+table.clear(BreakerRoomCache)
+table.clear(BreakerStringCache)
+end
+local function ProcessRoomBreakers(roomFolder, roomNum)
+if not roomFolder then return end
+if (tonumber(roomNum) or 0) ~= 100 then return end
+local cached = BreakerStringCache["Breaker"]
+if not cached then
+cached = "Breaker"
+BreakerStringCache["Breaker"] = cached
+end
+for _, v in ipairs(roomFolder:GetDescendants()) do
+if v.Name == "LiveBreakerPolePickup" then
+AddBreakerESP(v, cached, BreakerColor, roomNum)
+end
+end
+end
+local function UpdateBreakerESP()
+if not (Toggles.Breakers and Toggles.Breakers.Value) then return end
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+CleanOldBreakerRooms(currentRoomNum)
+local rooms = workspace:FindFirstChild("CurrentRooms")
+if not rooms then return end
+ProcessRoomBreakers(rooms:FindFirstChild(tostring(currentRoomNum)), currentRoomNum)
+ProcessRoomBreakers(rooms:FindFirstChild(tostring(currentRoomNum + 1)), currentRoomNum + 1)
+end
+local GoldActiveESP = {}
+local GoldRoomCache = {}
+local GoldStringCache = {}
+local function RemoveGoldESP(part)
+if part and GoldActiveESP[part] then
+GoldActiveESP[part] = nil
+RemoveESP(part)
+end
+end
+local function AddGoldESP(part, txt, color, roomNum)
+if not part then return end
+local data = GoldActiveESP[part]
+if data and data.text == txt then return end
+if data then RemoveESP(part) end
+GoldActiveESP[part] = { text = txt, room = roomNum }
+if roomNum then
+local bucket = GoldRoomCache[roomNum]
+if not bucket then bucket = {} GoldRoomCache[roomNum] = bucket end
+table.insert(bucket, part)
+end
+AddESP(part, txt, color)
+end
+local function CleanOldGoldRooms(currentRoomNum)
+currentRoomNum = tonumber(currentRoomNum) or 0
+for roomNum, parts in pairs(GoldRoomCache) do
+if roomNum < currentRoomNum or roomNum > (currentRoomNum + 1) then
+for i = 1, #parts do RemoveGoldESP(parts[i]) end
+GoldRoomCache[roomNum] = nil
+end
+end
+end
+local function ClearAllGoldESP()
+for part in pairs(GoldActiveESP) do
+RemoveESP(part)
+end
+table.clear(GoldActiveESP)
+table.clear(GoldRoomCache)
+table.clear(GoldStringCache)
+end
+local function ProcessRoomGold(roomFolder, roomNum)
+if not roomFolder then return end
+for _, v in ipairs(roomFolder:GetDescendants()) do
+if v.Name == "GoldPile" then
+local value = tonumber(v:GetAttribute("GoldValue")) or 0
+local cached = GoldStringCache[value]
+if not cached then
+cached = "Gold " .. tostring(value)
+GoldStringCache[value] = cached
+end
+AddGoldESP(v, cached, GoldColor, roomNum)
+end
+end
+end
+local function UpdateGoldESP()
+if not (Toggles.Gold and Toggles.Gold.Value) then return end
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+CleanOldGoldRooms(currentRoomNum)
+local rooms = workspace:FindFirstChild("CurrentRooms")
+if not rooms then return end
+ProcessRoomGold(rooms:FindFirstChild(tostring(currentRoomNum)), currentRoomNum)
+ProcessRoomGold(rooms:FindFirstChild(tostring(currentRoomNum + 1)), currentRoomNum + 1)
+end
+local LadderActiveESP = {}
+local LadderRoomCache = {}
+local LadderStringCache = {}
+local function RemoveLadderESP(part)
+if part and LadderActiveESP[part] then
+LadderActiveESP[part] = nil
+RemoveESP(part)
+end
+end
+local function AddLadderESP(part, txt, color, roomNum)
+if not part then return end
+local data = LadderActiveESP[part]
+if data and data.text == txt then return end
+if data then RemoveESP(part) end
+LadderActiveESP[part] = { text = txt, room = roomNum }
+if roomNum then
+local bucket = LadderRoomCache[roomNum]
+if not bucket then bucket = {} LadderRoomCache[roomNum] = bucket end
+table.insert(bucket, part)
+end
+AddESP(part, txt, color)
+end
+local function CleanOldLadderRooms(currentRoomNum)
+currentRoomNum = tonumber(currentRoomNum) or 0
+for roomNum, parts in pairs(LadderRoomCache) do
+if roomNum < currentRoomNum or roomNum > (currentRoomNum + 1) then
+for i = 1, #parts do RemoveLadderESP(parts[i]) end
+LadderRoomCache[roomNum] = nil
+end
+end
+end
+local function ClearAllLadderESP()
+for part in pairs(LadderActiveESP) do
+RemoveESP(part)
+end
+table.clear(LadderActiveESP)
+table.clear(LadderRoomCache)
+table.clear(LadderStringCache)
+end
+local function ProcessRoomLadders(roomFolder, roomNum)
+if not roomFolder then return end
+local cached = LadderStringCache["Ladder"]
+if not cached then
+cached = "Ladder"
+LadderStringCache["Ladder"] = cached
+end
+for _, v in ipairs(roomFolder:GetDescendants()) do
+if v.Name == "Ladder" then
+AddLadderESP(v, cached, LadderColor, roomNum)
+end
+end
+end
+local function UpdateLadderESP()
+if not (Toggles.Ladder and Toggles.Ladder.Value) then return end
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+CleanOldLadderRooms(currentRoomNum)
+local rooms = workspace:FindFirstChild("CurrentRooms")
+if not rooms then return end
+ProcessRoomLadders(rooms:FindFirstChild(tostring(currentRoomNum)), currentRoomNum)
+ProcessRoomLadders(rooms:FindFirstChild(tostring(currentRoomNum + 1)), currentRoomNum + 1)
+end
+local FuseActiveESP = {}
+local FuseRoomCache = {}
+local FuseStringCache = {}
+local function RemoveFuseESP(part)
+if part and FuseActiveESP[part] then
+FuseActiveESP[part] = nil
+RemoveESP(part)
+end
+end
+local function AddFuseESP(part, txt, color, roomNum)
+if not part then return end
+local data = FuseActiveESP[part]
+if data and data.text == txt then return end
+if data then RemoveESP(part) end
+FuseActiveESP[part] = { text = txt, room = roomNum }
+if roomNum then
+local bucket = FuseRoomCache[roomNum]
+if not bucket then bucket = {} FuseRoomCache[roomNum] = bucket end
+table.insert(bucket, part)
+end
+AddESP(part, txt, color)
+end
+local function CleanOldFuseRooms(currentRoomNum)
+currentRoomNum = tonumber(currentRoomNum) or 0
+for roomNum, parts in pairs(FuseRoomCache) do
+if roomNum < currentRoomNum or roomNum > (currentRoomNum + 1) then
+for i = 1, #parts do RemoveFuseESP(parts[i]) end
+FuseRoomCache[roomNum] = nil
+end
+end
+end
+local function ClearAllFuseESP()
+for part in pairs(FuseActiveESP) do
+RemoveESP(part)
+end
+table.clear(FuseActiveESP)
+table.clear(FuseRoomCache)
+table.clear(FuseStringCache)
+end
+local function ProcessRoomFuses(roomFolder, roomNum)
+if not roomFolder then return end
+for _, v in ipairs(roomFolder:GetDescendants()) do
+local n = v.Name
+if n == "FuseObtain" then
+AddFuseESP(v, "Fuse", FuseColor, roomNum)
+elseif n == "MinesGenerator" then
+AddFuseESP(v, "Generator", FuseColor, roomNum)
+elseif n == "MinesGateButton" then
+AddFuseESP(v, "Gate Button", FuseColor, roomNum)
+end
+end
+end
+local function UpdateFuseESP()
+if not (Toggles.Fuse and Toggles.Fuse.Value) then return end
+local currentRoomNum = tonumber(LocalPlayer:GetAttribute("CurrentRoom")) or 0
+CleanOldFuseRooms(currentRoomNum)
+local rooms = workspace:FindFirstChild("CurrentRooms")
+if not rooms then return end
+ProcessRoomFuses(rooms:FindFirstChild(tostring(currentRoomNum)), currentRoomNum)
+ProcessRoomFuses(rooms:FindFirstChild(tostring(currentRoomNum + 1)), currentRoomNum + 1)
+end
+local EntityNear = {
+["Snare"] = "Snare",
+["MandrakeLive"] = "Man Drake",
+["Mandrake"] = "Man Drake",
+["JeffTheKiller"] = "Jeff",
+["Eyes"] = "Eyes",
+["Lookman"] = "Eyes",
+["BackdoorLookman"] = "Lookman",
+}
+local EntityCurrent = {
+["FigureRig"] = "Figure",
+["FigureRagdoll"] = "Figure",
+["Groundskeeper"] = "Ground Keeper",
+["LiveEntityBramble"] = "Bramble",
+}
+local EntityGlobal = {
+["RushMoving"] = "Rush",
+["AmbushMoving"] = "Ambush",
+["A60"] = "A-60",
+["A120"] = "A-120",
+["GlitchRush"] = "Glitch Rush",
+["GlitchAmbush"] = "Glitch Ambush",
+["BackdoorRush"] = "Blitz",
+}
+local EntityRoom150 = {
+["GrumbleRig"] = "Grumble",
+}
+local EntityAll = {}
+for k, v in pairs(EntityNear) do EntityAll[k] = v end
+for k, v in pairs(EntityCurrent) do EntityAll[k] = v end
+for k, v in pairs(EntityGlobal) do EntityAll[k] = v end
+for k, v in pairs(EntityRoom150) do EntityAll[k] = v end
+EntityAll["DoorFake"] = "Dupe"
+EntityAll["GiggleCeiling"] = "Giggle"
+local EntityActiveESP = {}
+local EntityRoomCache = {}
+local EntityStringCache = {}
+local function PrepareEntity(part)
+if not part then return false end
+if part:IsA("Model") then
+if not part.PrimaryPart then
+local base = part:FindFirstChildWhichIsA("BasePart")
+if not base then return false end
+part.PrimaryPart = base
+end
+pcall(function() part.PrimaryPart.Transparency = 0.99 end)
+if not part:FindFirstChildOfClass("Humanoid") then
+Instance.new("Humanoid", part)
+end
+end
+if part.Name == "FigureRig" or part.Name == "FigureRagdoll" then
+local root = part:FindFirstChild("Root")
+if root then root.Size = Vector3.new(0.001, 0.001, 0.001) end
+end
+return true
+end
+local function RemoveEntityESP(part)
+if part and EntityActiveESP[part] then
+EntityActiveESP[part] = nil
+RemoveESP(part)
+end
+end
+local function AddEntityESP(part, txt, color, roomNum)
+if not part then return end
+local data = EntityActiveESP[part]
+if data and data.text == txt then return end
+if data then RemoveESP(part) end
+if not PrepareEntity(part) then return end
+local cached = EntityStringCache[txt]
+if not cached then
+cached = txt
+EntityStringCache[txt] = cached
+end
+EntityActiveESP[part] = { text = cached, room = roomNum }
+if roomNum then
+local bucket = EntityRoomCache[roomNum]
+if not bucket then bucket = {} EntityRoomCache[roomNum] = bucket end
+table.insert(bucket, part)
+end
+AddESP(part, cached, color)
+end
+local function CleanOldEntityRooms(currentRoomNum)
+currentRoomNum = tonumber(currentRoomNum) or 0
+for roomNum, parts in pairs(EntityRoomCache) do
+if roomNum < currentRoomNum or roomNum > (currentRoomNum + 1) then
+for i = 1, #parts do RemoveEntityESP(parts[i]) end
+EntityRoomCache[roomNum] = nil
+end
+end
+end
+local function ClearAllEntityESP()
+for part in pairs(EntityActiveESP) do
+RemoveESP(part)
+end
+tab
