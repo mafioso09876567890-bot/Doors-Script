@@ -1,0 +1,462 @@
+se,
+Tooltip = "Notify Entity In Spawn",
+Callback = function(Value)
+if Value and ESPHooks and ESPHooks.ScanNotify then
+task.defer(ESPHooks.ScanNotify)
+end
+end
+})
+local FakeScreech = Instance.new("RemoteEvent",RemotesFolder)
+FakeScreech.Name = "Screech_"
+local FakeA90 = Instance.new("RemoteEvent",RemotesFolder)
+FakeA90.Name = "A90_"
+local gotToggled = false
+local gotToggled2 = false
+BypassEntityBox:AddToggle('Screech',{
+Text = "Anti Screech Damage",
+Default = false,
+Callback = function(Value)
+if Value then
+gotToggled = true
+RemotesFolder.Screech.Name = "Screech_"
+FakeScreech.Name = "Screech"
+else
+if gotToggled then
+RemotesFolder["Screech_"].Name = "Screech"
+FakeScreech.Name = "Screech_"
+end
+end
+end
+})
+BypassEntityBox:AddToggle('A90',{
+Text = "Anti A90 Damage",
+Default = false,
+Callback = function(Value)
+if Value then
+gotToggled2 = true
+RemotesFolder.A90.Name = "A90_"
+FakeA90.Name = "A90"
+else
+if gotToggled2 then
+RemotesFolder["A90_"].Name = "A90"
+FakeA90.Name = "A90_"
+end
+end
+end
+})
+BypassEntityBox:AddToggle('Dread',{
+Text = "Anti Dread",
+Default = false,
+Callback = function(Value)
+if Value then
+local Dread = LocalPlayer:FindFirstChild("Dread",true) or LocalPlayer:FindFirstChild("_Dread",true)
+if Dread then
+Dread.Name = "_Dread"
+end
+else
+local Dread = LocalPlayer:FindFirstChild("Dread",true) or LocalPlayer:FindFirstChild("_Dread",true)
+if Dread then
+Dread.Name = "Dread"
+end
+end
+end
+})
+BypassEntityBox:AddToggle('Halt',{
+Text = "Anti Halt",
+Default = false,
+Callback = function(Value)
+if Value then
+local Dread = ClientModules.EntityModules:FindFirstChild("Shade",true) or ClientModules.EntityModules:FindFirstChild("_Shade",true)
+if Dread then
+Dread.Name = "_Shade"
+end
+else
+local Dread = ClientModules.EntityModules:FindFirstChild("Shade",true) or ClientModules.EntityModules:FindFirstChild("_Shade",true)
+if Dread then
+Dread.Name = "Shade"
+end
+end
+end
+})
+BypassEntityBox:AddToggle('Jamming',{
+Text = "Anti Jammimg",
+Default = false,
+Callback = function(Value)
+if  ReplicatedStorage:FindFirstChild("LiveModifiers") and ReplicatedStorage:FindFirstChild("LiveModifiers"):FindFirstChild("Jammin") then
+local Jam = LocalPlayer.PlayerGui.MainUI.Initiator:FindFirstChild("Main_Game").Health.Jam
+Jam.Playing = not Value
+local Jamming = game:GetService("SoundService").Main.Jamming
+Jamming.Enabled =  not Value
+end
+end
+})
+local Surge = Instance.new("RemoteEvent",ReplicatedStorage)
+Surge.Name = "SurgeRemote"
+BypassEntityBox:AddToggle('BypassSurgeDamage',{
+Text = "Anti Surge Damage",
+Default = false,
+Callback = function(Value)
+if Value then
+if RemotesFolder:FindFirstChild("SurgeRemote") then
+RemotesFolder.SurgeRemote.Parent = ReplicatedStorage
+Surge.Parent = RemotesFolder
+end
+else
+if RemotesFolder:FindFirstChild("SurgeRemote") then
+ReplicatedStorage.SurgeRemote.Parent = RemotesFolder
+Surge.Parent = ReplicatedStorage
+end
+end
+end
+})
+BypassEntityBox:AddToggle('Snare',{
+Text = "Anti Snare",
+Default = false,
+Callback = function(Value)
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if   v.Name == "Snare" then
+local wait = 0
+repeat task.wait(0.01) wait = wait  + 0.01 until wait > 2 or v:FindFirstChild("Hitbox")
+if v:FindFirstChild("Hitbox") then
+v.Hitbox.CanTouch = not Value
+end
+end
+end
+end
+})
+BypassEntityBox:AddToggle('Giggle',{
+Text = "Anti Giggle",
+Default = false,
+Callback = function(Value)
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if   v.Name == "GiggleCeiling" then
+local wait = 0
+repeat task.wait(0.01) wait = wait  + 0.01 until wait > 2 or v:FindFirstChild("Hitbox")
+if v:FindFirstChild("Hitbox") then
+v.Hitbox.CanTouch = not Value
+end
+end
+end
+end
+})
+BypassEntityBox:AddToggle('Dupe',{
+Text = "Anti Dupe",
+Default = false,
+Callback = function(Value)
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if v.Name == "DoorFake"  and v.Parent.Name == "SideroomDupe" then
+v:WaitForChild("Hidden",9e9).CanTouch = not Value
+end
+end
+end
+})
+BypassBox:AddToggle('BypassSpeed',{
+Text = "Speed Bypass",
+Default = false,
+Callback  = function(Value)
+Options.MovementSpeed:SetMax(Value and 75 or 21)
+Options.FlightSpeed:SetMax(Value and 75 or 21)
+end
+})
+BypassBox:AddDivider()
+BypassBox:AddDropdown("AntiCheatManiMethod", {
+Values = { "Velocity", "Anticheat" },
+Default = 1,
+Text = "Manipulation Method",
+Callback = function(Value)
+end,
+})
+BypassBox:AddToggle('AntiCheatMani',{
+Text = "Manipulation",
+Default = false,
+Callback = function(Value)
+if not Value then
+if LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani") then
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani"):Destroy()
+end
+if  Toggles.NoClip.Value then
+Toggles.NoClip:SetValue(false)
+end
+end
+end
+}):AddKeyPicker("AntiCheatMan", {
+Default = "V", 	SyncToggleState = true,
+Mode = Library.IsMobile and "Toggle" or "Hold",  
+Text = " Manipulation", 	NoUI = false, 
+Callback = function(Value)
+print("[cb] Keybind clicked!", Value)
+end,
+ChangedCallback = function(NewKey, NewModifiers)
+end,
+})
+task.spawn(function()
+while task.wait() do
+if Library.Unloaded then break end
+if Toggles.BypassSpeed.Value then
+if CollisionClone then
+CollisionClone.Massless = true
+end
+RemotesFolder.Crouch:FireServer(true, true)
+end
+end
+end)
+table.insert(Connections,workspace.ChildAdded:Connect(function(v)
+if Toggles.AntiBanana.Value then
+if v.Name == "BananaPeel" then
+v.CanTouch = false
+end
+end
+if Toggles.AntiJeff.Value then
+if v.Name == "JeffTheKiller" then
+repeat task.wait() until v.PrimaryPart and isnetworkowner(v.PrimaryPart)
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart") then
+i.CanTouch = false
+end
+end
+v.Humanoid.Health = 0
+end
+end
+end))
+BypassEntityBox:AddToggle('EyesDamage',{
+Text = "Anti Eyes Damage",
+Default = false
+})
+BypassEntityBox:AddToggle('LookmanDamage',{
+Text = "Anti Lookman Damage",
+Default = false
+})
+BypassEntityBox:AddToggle('GloomEggDamage',{
+Text = "Anti Gloom Egg",
+Default = false,
+Callback = function(Value)
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if v.Name == "GloomEgg" then
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart")  then
+i.CanTouch = not Value
+end
+end
+end
+end
+end
+})
+HotelFloor:AddToggle('NotifyLibraryCode',{
+Text = "Notify Library Code",
+Default = false,
+})
+HotelFloor:AddToggle('SeekObf',{
+Text = "Anti Seek Obstacles",
+Default = false,
+Callback = function(Value)
+for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
+if v.Name == "Seek_Arm" or v.Name == "ChandelierObstruction" then
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart") then
+i.CanTouch = not Value
+end
+end
+end
+end
+end
+})
+BypassEntityBox:AddToggle('FigureHearing',{
+Text = "Anti Figure Hearing",
+Default = false,
+Callback = function(Value)
+if not Value then
+RemotesFolder.Crouch:FireServer(false)
+else
+RemotesFolder.Crouch:FireServer(true)
+end
+end
+})
+BypassEntityBox:AddToggle('AntiLag',{
+Text = "Anti Lag ",
+Default = false,
+Callback = function(Value)
+if Value then
+for _, v in workspace.CurrentRooms:GetDescendants() do
+if v:IsA("BasePart") then
+v:SetAttribute("Mat", v.Material)
+v.Material = "Plastic"
+end
+end
+else
+for _, v in workspace.CurrentRooms:GetDescendants() do
+if v:IsA("BasePart") then
+if v:GetAttribute("Mat") then
+v.Material = v:GetAttribute("Mat") or "Plastic"
+end
+end
+end
+end
+end
+})
+ReachBox:AddToggle('PromptReach',{
+Text = "Prompt Reach",
+Default = false,
+Callback = function(Value)
+if Value then
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Range", v.MaxActivationDistance)
+v.MaxActivationDistance = v.MaxActivationDistance * 2
+end
+end
+else
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.MaxActivationDistance = v:GetAttribute("Range") or v.MaxActivationDistance
+end
+end
+end
+end
+})
+ReachBox:AddToggle('PromptClip',{
+Text = "Prompt Clip",
+Default = false,
+Callback = function(Value)
+if Value then
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Clip", v.RequiresLineOfSight)
+v.RequiresLineOfSight = false
+end
+end
+else
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.RequiresLineOfSight = v:GetAttribute("Clip") or true
+end
+end
+end
+end
+})
+ReachBox:AddToggle('DoorReach',{
+Text = "Door Reach",
+Default = false
+})
+PlayerColor = Color3.fromRGB(150, 150, 150)
+local PlayerActiveESP = {}
+ESPBox:AddToggle('Player', {
+Text = "Player",
+Default = false,
+Callback = function(Value)
+for character in pairs(PlayerActiveESP) do
+RemoveESP(character)
+PlayerActiveESP[character] = nil
+end
+end
+}):AddColorPicker("ColorPicker99", {
+Default = PlayerColor,
+Title = "Player ESP Color",
+Callback = function(Value)
+PlayerColor = Value
+Toggles.Player:SetValue(false)
+Toggles.Player:SetValue(true)
+end,
+})
+BypassBox:AddDivider()
+BypassBox:AddLabel("Infinite Crucfix Only Works on A-60, A-120, Rush, Ambush. Have a chance to fail",true)
+BypassBox:AddToggle('InfCrucifix',{
+Text = "Infinite Crucifix ",
+Risky = true,
+})
+BypassBox:AddDivider()
+local Stored = {}
+local Names = {
+Lock = true,
+ChestBoxLocked = true,
+Cellar = true,
+Chest_Vine = true,
+CuttableVines = true,
+SkullLock = true,
+Toolbox_Locked = true,
+Lock1 = true,
+Lock2 = true,
+}
+local function IsInfItemTarget(prompt)
+if not prompt or not prompt:IsA("ProximityPrompt") then return false end
+if prompt.Name == "FusesPrompt" then return true end
+local parent = prompt.Parent
+if not parent then return false end
+local parentName = parent.Name
+local grandParentName = parent.Parent and parent.Parent.Name
+if Names[parentName] or (grandParentName and Names[grandParentName]) then return true end
+if grandParentName == "Locker_Small_Locked" then return true end
+return false
+end
+local function RestorePrompt(Prompt)
+if not Prompt then return end
+if Prompt.Parent then
+local ExistingPrompt = Prompt.Parent:FindFirstChild("InfPrompt")
+if ExistingPrompt then
+ExistingPrompt:Destroy()
+end
+end
+Prompt:SetAttribute("InfItems", nil)
+Prompt:SetAttribute("Tool", nil)
+Prompt:SetAttribute("InfTime", nil)
+Prompt.Enabled = true
+Prompt.ClickablePrompt = true
+end
+local function InfPrompt(Prompt)
+local Char = LocalPlayer.Character
+if not Char then return end
+local RootPart = Char:FindFirstChild("HumanoidRootPart")
+if not RootPart then return end
+local Tool = Char:FindFirstChild("Lockpick") or Char:FindFirstChild("SkeletonKey") or Char:FindFirstChild("Shears")
+local Name = Tool and Tool.Name
+local TargetPart = Prompt.Parent and (Prompt.Parent:IsA("BasePart") and Prompt.Parent or Prompt.Parent:FindFirstChildWhichIsA("BasePart"))
+local Dist = TargetPart and GetDistanceToPlayer(TargetPart.Position) or 999
+if Tool and Dist <= (Prompt.MaxActivationDistance + 5) then
+if Prompt:GetAttribute("InfItems") and Prompt:GetAttribute("Tool") ~= Name then
+RestorePrompt(Prompt)
+end
+if Prompt:GetAttribute("InfItems") then
+local startTime = Prompt:GetAttribute("InfTime") or 0
+if (tick() - startTime > 8) or (Dist > Prompt.MaxActivationDistance + 7) then
+RestorePrompt(Prompt)
+end
+return
+end
+if not Prompt:GetAttribute("InfItems") then
+Prompt.Enabled = false
+Prompt:SetAttribute("InfItems", true)
+Prompt:SetAttribute("Tool", Name)
+Prompt:SetAttribute("InfTime", tick())
+Prompt.ClickablePrompt = false
+local Clone = Prompt:Clone()
+Clone.Name = "InfPrompt"
+Clone.MaxActivationDistance = Prompt.MaxActivationDistance
+Clone.Parent = Prompt.Parent
+Clone.Enabled = true
+Clone.ClickablePrompt = true
+local Con, ConEnded
+local function Cleanup()
+if Con then Con:Disconnect() end
+if ConEnded then ConEnded:Disconnect() end
+RestorePrompt(Prompt)
+end
+ConEnded = Clone.PromptButtonHoldEnded:Connect(function()
+task.delay(0.15, function()
+if Clone and Clone.Parent then
+Cleanup()
+end
+end)
+end)
+Con = Clone.Triggered:Connect(function()
+if ConEnded then ConEnded:Disconnect() end
+if Con then Con:Disconnect() end
+if Clone and Clone.Parent then Clone:Destroy() end
+if Char:FindFirstChild(Name) then
+task.spawn(function()
+local Drop = nil
+local StartTime = tick()
+repeat
+RemotesFolder.DropItem:FireServer(Tool)
+task.wait(0.01)
+local ClosestDist = 15
+if workspace:FindFirstChild("Drops") then
+for _,
