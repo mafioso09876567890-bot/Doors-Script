@@ -1,0 +1,145 @@
+= 1;
+                Parent = TopBarInner;
+            })
+        end
+        
+        local LeftSide = Library:Create("ScrollingFrame", {
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Position = UDim2.new(0, 7, 0, 7);
+            Size = UDim2.new(0.5, -10, 1, -14);
+            CanvasSize = UDim2.new(0, 0, 0, 0);
+            BottomImage = "";
+            TopImage = "";
+            ScrollBarThickness = 0;
+            ZIndex = 2;
+            Parent = TabFrame;
+        })
+
+        local RightSide = Library:Create("ScrollingFrame", {
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Position = UDim2.new(0.5, 5, 0, 7);
+            Size = UDim2.new(0.5, -10, 1, -14);
+            CanvasSize = UDim2.new(0, 0, 0, 0);
+            BottomImage = "";
+            TopImage = "";
+            ScrollBarThickness = 0;
+            ZIndex = 2;
+            Parent = TabFrame;
+        })
+
+        Tab.LeftSideFrame = LeftSide
+        Tab.RightSideFrame = RightSide
+
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 8);
+            FillDirection = Enum.FillDirection.Vertical;
+            SortOrder = Enum.SortOrder.LayoutOrder;
+            HorizontalAlignment = Enum.HorizontalAlignment.Center;
+            Parent = LeftSide;
+        })
+
+        Library:Create("UIListLayout", {
+            Padding = UDim.new(0, 8);
+            FillDirection = Enum.FillDirection.Vertical;
+            SortOrder = Enum.SortOrder.LayoutOrder;
+            HorizontalAlignment = Enum.HorizontalAlignment.Center;
+            Parent = RightSide;
+        })
+
+        if Library.IsMobile then
+            local SidesValues = {
+                ["Left"] = tick(),
+                ["Right"] = tick(),
+            }
+
+            LeftSide:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+                Library.CanDrag = false
+
+                local ChangeTick = tick()
+                SidesValues.Left = ChangeTick
+                task.wait(0.15)
+
+                if SidesValues.Left == ChangeTick then
+                    Library.CanDrag = true
+                end
+            end)
+
+            RightSide:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+                Library.CanDrag = false
+
+                local ChangeTick = tick()
+                SidesValues.Right = ChangeTick
+                task.wait(0.15)
+                
+                if SidesValues.Right == ChangeTick then
+                    Library.CanDrag = true
+                end
+            end)
+        end
+
+        for _, Side in next, { LeftSide, RightSide } do
+            Side:WaitForChild("UIListLayout"):GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                Side.CanvasSize = UDim2.fromOffset(0, Side.UIListLayout.AbsoluteContentSize.Y)
+            end)
+        end
+
+        function Tab:Resize()
+            if TopBar.Visible == true then
+                local MaximumSize = math.floor(TabFrame.AbsoluteSize.Y / 3.25)
+                local Size = 27 + select(2, Library:GetTextBounds(TopBarTextLabel.Text, Library.Font, 14, Vector2.new(TopBarTextLabel.AbsoluteSize.X, math.huge)))
+
+                if Tab.WarningBox.LockSize == true and Size >= MaximumSize then 
+                    Size = MaximumSize
+                end
+
+                if Tab.WarningBox.Bottom == true then
+                    TopBar.Position = UDim2.new(0, 7, 1, -(Size + 7))
+                else
+                    TopBar.Position = UDim2.new(0, 7, 0, 7)
+                end
+
+                TopBar.Size = UDim2.new(1, -13, 0, Size)
+                Size = Size + 10
+                
+                if TopBar.Position.Y.Offset > 0 then
+                    LeftSide.Position = UDim2.new(0, 7, 0, 7 + Size)
+                    LeftSide.Size = UDim2.new(0.5, -10, 1, -14 - Size)
+            
+                    RightSide.Position = UDim2.new(0.5, 5, 0, 7 + Size)
+                    RightSide.Size = UDim2.new(0.5, -10, 1, -14 - Size)
+                else
+                    LeftSide.Position = UDim2.new(0, 7, 0, 7)
+                    LeftSide.Size = UDim2.new(0.5, -10, 1, -14 - Size)
+            
+                    RightSide.Position = UDim2.new(0.5, 5, 0, 7)
+                    RightSide.Size = UDim2.new(0.5, -10, 1, -14 - Size)
+                end
+            else
+                LeftSide.Position = UDim2.new(0, 7, 0, 7)
+                LeftSide.Size = UDim2.new(0.5, -10, 1, -14)
+        
+                RightSide.Position = UDim2.new(0.5, 5, 0, 7)
+                RightSide.Size = UDim2.new(0.5, -10, 1, -14)
+            end
+        end
+
+        function Tab:UpdateWarningBox(Info)
+            if typeof(Info.Bottom) == "boolean"     then Tab.WarningBox.Bottom      = Info.Bottom end
+            if typeof(Info.IsNormal) == "boolean"   then Tab.WarningBox.IsNormal      = Info.IsNormal end
+            if typeof(Info.LockSize) == "boolean"   then Tab.WarningBox.LockSize    = Info.LockSize end
+            if typeof(Info.Visible) == "boolean"    then Tab.WarningBox.Visible     = Info.Visible end
+            if typeof(Info.Title) == "string"       then Tab.WarningBox.Title       = Info.Title end
+            if typeof(Info.Text) == "string"        then Tab.WarningBox.Text        = Info.Text end
+
+            TopBar.Visible = Tab.WarningBox.Visible
+            TopBarLabel.Text = Tab.WarningBox.Title
+            TopBarTextLabel.Text = Tab.WarningBox.Text
+            if TopBar.Visible then Tab:Resize()
+end
+
+            TopBar.BorderColor3 = Tab.WarningBox.IsNormal == true and Color3.fromRGB(27, 42, 53) or Color3.fromRGB(248, 51, 51)
+            TopBarInner.BorderColor3 = Tab.WarningBox.IsNormal == true and Library.OutlineColor or Color3.fromRGB(0, 0, 0)
+            TopBarInner.BackgroundColor3 = Tab.WarningBox.IsNormal == true and Library.BackgroundColor or Color3.fromRGB(117, 22, 17)
+            TopBarHighlight.BackgroundColor3 = Tab.WarningBox.I
