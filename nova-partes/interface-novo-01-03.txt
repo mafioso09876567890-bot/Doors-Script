@@ -1,0 +1,87 @@
+
+        n = n + 1
+    end
+    return n
+end
+
+local function GetPlayers(ExcludeLocalPlayer, ReturnInstances)
+    local PlayerList = Players:GetPlayers()
+
+    if ExcludeLocalPlayer then
+        local Idx = table.find(PlayerList, LocalPlayer)
+
+        if Idx then
+            table.remove(PlayerList, Idx)
+        end
+    end
+
+    table.sort(PlayerList, function(Player1, Player2)
+        return Player1.Name:lower() < Player2.Name:lower()
+    end)
+
+    if ReturnInstances == true then
+        return PlayerList
+    end
+
+    local FixedPlayerList = {}
+    for _, player in next, PlayerList do
+        FixedPlayerList[#FixedPlayerList + 1] = player.Name
+    end
+
+    return FixedPlayerList
+end
+
+local function GetTeams(ReturnInstances)
+    local TeamList = Teams:GetTeams()
+
+    table.sort(TeamList, function(Team1, Team2)
+        return Team1.Name:lower() < Team2.Name:lower()
+    end)
+
+    if ReturnInstances == true then
+        return TeamList
+    end
+
+    local FixedTeamList = {}
+    for _, team in next, TeamList do
+        FixedTeamList[#FixedTeamList + 1] = team.Name
+    end
+
+    return FixedTeamList
+end
+
+local function Trim(Text: string)
+    return Text:match("^%s*(.-)%s*$")
+end
+
+--// Icon Module \\--
+type Icon = {
+    Url: string,
+    Id: number,
+    IconName: string,
+    ImageRectOffset: Vector2,
+    ImageRectSize: Vector2,
+}
+
+type IconModule = {
+    Icons: { string },
+    GetAsset: (Name: string) -> Icon?,
+}
+
+local FetchIcons, Icons = pcall(function()
+    return (loadstring(
+        game:HttpGet("https://raw.githubusercontent.com/mstudio45/lucide-roblox-direct/refs/heads/main/source.lua")
+    ) :: () -> IconModule)()
+end)
+
+function IsValidCustomIcon(Icon: string)
+    return typeof(Icon) == "string"
+        and (Icon:match("rbxasset") or Icon:match("roblox%.com/asset/%?id=") or Icon:match("rbxthumb://type="))
+end
+
+function Library:GetIcon(IconName: string)
+    if not FetchIcons or not Icons then
+        return
+    end
+
+    local Success, Icon = pcall(Icons.GetAsset, IconName)
