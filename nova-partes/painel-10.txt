@@ -1,0 +1,425 @@
+== "TriggerEventCollision" then
+Notify("Deleting Seek", 3)
+local Part = v:FindFirstChild("Collision") or v.ChildAdded:Wait()
+if Part then
+Notify("DONT OPEN NEXT DOOR", 1)
+task.wait(0.1)
+for _, Item in pairs(v:GetChildren()) do
+if Item.Name == "Collision" then
+if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+if FireTouch then
+firetouchinterest(LocalPlayer.Character.HumanoidRootPart, Item, 0)
+task.wait()
+firetouchinterest(LocalPlayer.Character.HumanoidRootPart, Item, 1)
+end
+end
+end
+end
+task.wait(0.5)
+local Success = true
+for _, Item in pairs(v:GetChildren()) do
+if Item.Name == "Collision" then
+Success = false
+break
+end
+end
+if Success then
+Notify("Deleted Seek Successfully Open Next Door", 3)
+else
+Notify("Failed To Delete Seek Open Next Door", 3)
+end
+end
+end
+end
+if Toggles.SeekObf.Value then
+if v.Name == "Seek_Arm" or v.Name == "ChandelierObstruction" then
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart") then
+i.CanTouch = false
+end
+end
+end
+end
+if Toggles.AutoMinecart.Value then
+if v.Name == "DuckBoard" then
+table.insert(DuckBoards, v)
+end
+if string.find(v.Name, "MinecartNode") then
+table.insert(Nodes, v)
+end
+end
+if Toggles.AntiSeekFlood.Value then
+if v.Name == "SeekFloodline" then
+v.CanCollide = true
+end
+end
+if Toggles.ShowPath.Value then
+if v.Name == "SeekGuidingLight" then
+ShowSeekPath(v)
+end
+end
+if Toggles.DeleteFigureFE.Value then
+if v.Name == "FigureRig" or v.Name == "FigureRagdoll" then
+table.insert(Figures,v)
+end
+end
+if Toggles.PromptClip.Value then
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Clip", v.RequiresLineOfSight)
+v.RequiresLineOfSight = false
+end
+end
+if Toggles.AutoBreaker.Value then
+if v.Name == "ElevatorBreaker" then
+Breaker(v)
+end
+end
+if Toggles.PromptReach.Value then
+if v:IsA("ProximityPrompt") then
+v:SetAttribute("Range", v.MaxActivationDistance)
+v.MaxActivationDistance = v.MaxActivationDistance * 2
+end
+end
+if Toggles.Snare.Value then
+if  v.Name == "Snare" then
+local wait = 0
+repeat task.wait(0.01) wait = wait  + 0.01 until wait > 1 or v:FindFirstChild("Hitbox")
+if v:FindFirstChild("Hitbox") then
+v.Hitbox.CanTouch = false
+end
+end
+end
+if Toggles.AntiLava.Value then
+if v.Name == "Lava" then
+v.CanTouch = false
+end
+end
+if Toggles.AntiWall.Value then
+if v.Name == "ScaryWall" then
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart") then
+i.CanTouch = false
+end
+end
+end
+end
+if Toggles.RealBridge.Value then
+if v.Name == "Bridge" then
+if v.CanCollide == false then
+v.Transparency = 1
+end
+end
+end
+if Toggles.Dupe.Value then
+if v.Name == "DoorFake"  and v.Parent.Name == "SideroomDupe" then
+v:WaitForChild("Hidden",9e9).CanTouch = false
+end
+end
+if Toggles.FixBrokenBridge.Value then
+if v.Name == "Bridge" then
+FixBridge(v)
+end
+end
+if Toggles.AutoAnchorSolver.Value then
+if v.Name == "MinesAnchor" then
+table.insert(Anchors,v)
+end
+end
+if Toggles.GloomEggDamage.Value then
+if v.Name == "GloomEgg" then
+repeat task.wait() until v:FindFirstChildWhichIsA("BasePart")
+for _, i in pairs(v:GetChildren()) do
+if i:IsA("BasePart")  then
+i.CanTouch = false
+end
+end
+end
+end
+if v:IsA("ProximityPrompt") then
+if not (PromptIgnore[v.Name] or  v.Parent.Name == "Padlock" or  v.Parent:GetAttribute("JeffShop"))  or v.Parent.Parent.Name == "RetroWardrobe" then
+table.insert(Interactions, v)
+end
+end
+if Toggles.Giggle.Value then
+if   v.Name == "GiggleCeiling" then
+repeat task.wait() until v:FindFirstChild("Hitbox")
+v.Hitbox.CanTouch = false
+end
+end
+if v:IsA("ProximityPrompt") then
+if Toggles.InstaInteract.Value then
+v:SetAttribute("Duration",v.HoldDuration)
+v.HoldDuration = 0
+end
+end
+end
+end))
+table.insert(Connections,workspace.DescendantRemoving:Connect(function(v)
+if Toggles.AutoInteract.Value then
+for i, g in pairs(Interactions) do
+if g ==  v then
+table.remove(Interactions, i)
+break
+end
+end
+end
+for i, g in pairs(Closets) do
+if v == g then
+table.remove(Closets, i)
+end
+end
+for i, k in pairs(Stored) do
+if v == k then
+table.remove(Stored, i)
+end
+end
+end))
+task.spawn(function()
+local MenuGroup = Tabs.Settings:AddLeftGroupbox('UI Settings')
+local UtilityBox = Tabs.Settings:AddRightGroupbox('Hub Utilities')
+MenuGroup:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", { Default = "RightShift", NoUI = true, Text = "Menu keybind" })
+Library.ToggleKeybind = Options.MenuKeybind
+MenuGroup:AddToggle("ShowKeybinds", { Text = "Show Keybinds Overlay", Default = false }):OnChanged(function()
+Library.KeybindFrame.Visible = Toggles.ShowKeybinds.Value
+end)
+MenuGroup:AddToggle("ShowCustomCursor", {
+Text = "Custom Cursor",
+Default = true,
+Callback = function(Value)
+Library.ShowCustomCursor = Value
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddToggle('PlayNotifySound',{
+Text = "Play Notification Sound",
+Default = true,
+Callback = function(Value)
+PlaySound = Value
+end
+})
+MenuGroup:AddDropdown("NotificationSide", {
+Values = { "Left", "Right" },
+Default = "Right",
+Text = "Notification Side",
+Callback = function(Value)
+Library:SetNotifySide(Value)
+end,
+})
+MenuGroup:AddButton('Test Notification',function()
+Notify("Hello World",2)
+end)
+MenuGroup:AddDropdown("Library", {
+Values = { "Obsidian", "Linoria" },
+Default = getgenv().ScriptLibrary,
+Text = "Library",
+Callback = function(Value)
+getgenv().ScriptLibrary = tostring(Value)
+Notify('Please Unload Script and Execute Again to Take Effect',4)
+end,
+})
+MenuGroup:AddDropdown("RenderESPSpeed", {
+Values = { "10", "30", "60", "90", "120","144", "240"},
+Default = Library.IsMobile and 2 or 6,
+Text = "ESP Rendering Speed",
+Callback = function(Value)
+ESPLibrary:SetRenderingSpeed(Value)
+end,
+})
+MenuGroup:AddDivider()
+MenuGroup:AddDropdown("DPIDropdown", {
+Values = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
+Default = "100%",
+Text = "DPI Scale",
+Callback = function(Value)
+Value = Value:gsub("%%", "")
+local DPI = tonumber(Value)
+Library:SetDPIScale(DPI)
+end,
+})
+UtilityBox:AddButton({
+Text = "Unload Hub",
+Func = function()
+LocalPlayer:SetAttribute("NovaLoaded", nil)
+for _, con in pairs(Connections) do con:Disconnect() end
+if ESPHooks and ESPHooks.ClearAll then
+ESPHooks.ClearAll()
+end
+local Dread = LocalPlayer:FindFirstChild("Dread",true) or LocalPlayer:FindFirstChild("_Dread",true)
+if Dread then
+Dread.Name = "Dread"
+end
+local Dread = ClientModules.EntityModules:FindFirstChild("Shade",true) or ClientModules.EntityModules:FindFirstChild("_Shade",true)
+if Dread then
+Dread.Name = "Shade"
+end
+FakeA90:Destroy()
+FakeScreech:Destroy()
+if ReplicatedStorage:FindFirstChild("Screech") then
+ReplicatedStorage:FindFirstChild("Screech").Parent = RemotesFolder
+end
+local getcons = getconnections or get_signal_cons or get_relative_connections
+if getcons then
+for _, con in pairs(getcons(LocalPlayer.Idled)) do
+if con.Enable then
+con:Enable()
+end
+end
+end
+local fcPart = workspace:FindFirstChild("FreecamPart")
+if fcPart then
+fcPart:Destroy()
+local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+if root then root.Anchored = false end
+LocalPlayer.CameraMinZoomDistance = LocalPlayer:GetAttribute("fc_om") or 0.5
+LocalPlayer.CameraMaxZoomDistance = LocalPlayer:GetAttribute("fc_ox") or 128
+end
+if ReplicatedStorage:FindFirstChild("A90") then
+ReplicatedStorage:FindFirstChild("A90").Parent = RemotesFolder
+end
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("BasePart") then
+v.CanTouch = true
+end
+if v.Name == "BridgeBarrier" then
+v:Destroy()
+end
+end
+if LocalPlayer.Character then
+LocalPlayer.Character.Humanoid.WalkSpeed = 16
+LocalPlayer.Character:SetAttribute("CanJump",false)
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if not (v.Name == "CollisionClone") and v:IsA("BasePart") then
+v.CanCollide  = true
+end
+end
+if OldAccel then
+LocalPlayer.Character.HumanoidRootPart.CustomPhysicalProperties = OldAccel
+OldAccel = nil
+end
+end
+for _, v in ipairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.HoldDuration = v:GetAttribute("Duration") or
+v.HoldDuration
+end
+end
+if OldFogEnd then
+Lighting.FogEnd = OldFogEnd
+OldFogEnd = nil
+end
+for _, v in pairs(Lighting:GetChildren()) do
+if v:IsA("Atmosphere") then
+v.Density = 0.94
+end
+end
+if LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani") then
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("VelocityMani"):Destroy()
+end
+Lighting.Ambient = Color3.fromRGB(0, 0, 0)
+Lighting.GlobalShadows = true
+for _, v in pairs(workspace.CurrentRooms:GetChildren()) do
+v:SetAttribute("Ambient", v:GetAttribute("OldAmbient") and v:GetAttribute("OldAmbient") or Color3.new(0, 0, 0))
+end
+FakeScreech:Destroy()
+FakeA90:Destroy()
+task.wait()
+if RemotesFolder:FindFirstChild("A90_") then
+RemotesFolder:FindFirstChild("A90_").Name = "A90"
+end
+if RemotesFolder:FindFirstChild("Screech_") then
+local Cutscene = RemoteListener:FindFirstChild("Cutscenes") or RemoteListener:FindFirstChild("Cutscenes_")
+Cutscene.Name = "Cutscenes"
+RemotesFolder:FindFirstChild("Screech_").Name = "Screech"
+end
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.MaxActivationDistance = v:GetAttribute("Range") or v.MaxActivationDistance
+end
+if v.Name == "SeekFloodline" then
+v.CanCollide = false
+end
+end
+for _, Prompt in pairs(workspace.CurrentRooms:GetDescendants()) do
+if Prompt:IsA("ProximityPrompt") and Prompt:GetAttribute("InfItems") then
+RestorePrompt(Prompt)
+end
+end
+for _, v in workspace.CurrentRooms:GetDescendants() do
+if v:IsA("BasePart") then
+if v:GetAttribute("Mat") then
+v.Material = v:GetAttribute("Mat") or "Plastic"
+end
+end
+end
+if CollisionClone then
+CollisionClone:Destroy()
+CollisionClone = nil
+end
+for _, v in pairs(workspace:GetDescendants()) do
+if v:IsA("ProximityPrompt") then
+v.RequiresLineOfSight = v:GetAttribute("Clip") or true
+end
+end
+if PathFolder then
+PathFolder:Destroy()
+end
+if LocalPlayer.Character then
+LocalPlayer.Character.Humanoid:MoveTo(LocalPlayer.Character.HumanoidRootPart.Position)
+LocalPlayer.Character.LowerTorso.Root.C1 = CFrame.new(Vector3.new(0, 0, 0))
+end
+if LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity") then
+LocalPlayer.Character.HumanoidRootPart:FindFirstChild("FlightVelocity"):Destroy()
+end
+if RemotesFolder:FindFirstChild("Crouch") then
+RemotesFolder.Crouch:FireServer(false)
+end
+if LocalPlayer.Character then
+LocalPlayer.Character.Collision.Position = LocalPlayer.Character.HumanoidRootPart.Position
+LocalPlayer.Character.Humanoid.HipHeight =2.4
+if RemotesFolder.Name ~= "RemotesFolder" then
+LocalPlayer.Character.Collision.Position = LocalPlayer.Character.HumanoidRootPart.Position
+end
+end
+if GodmodeFolder then Folder:Destroy()
+end
+if LocalPlayer.Character then
+for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+if v.Name ~= "CollisionClone"  and v.Name ~= "Collision" and v.Name ~= "HumanoidRootPart" and v.Name ~= "CollisionPart" then
+if v:IsA("BasePart") then
+v.Transparency = 0
+end
+end
+end
+end
+if  ReplicatedStorage:FindFirstChild("LiveModifiers") and ReplicatedStorage:FindFirstChild("LiveModifiers"):FindFirstChild("Jammin") then
+local Jam = LocalPlayer.PlayerGui.MainUI.Initiator:FindFirstChild("Main_Game").Health.Jam
+Jam.Playing = true
+local Jamming = game:GetService("SoundService").Main.Jamming
+Jamming.Enabled =  true
+end
+if Library.KeybindFrame then
+local pos = Library.KeybindFrame.Position
+getgenv().NovaHub_KeybindPos = { pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset }
+end
+Library:Unload()
+ESPLibrary:Unload()
+ShouldStop = true
+end
+})
+end)
+if ThemeManager then
+ThemeManager:SetLibrary(Library)
+ThemeManager:SetFolder("NovaHub")
+end
+if SaveManager then
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+SaveManager:SetIgnoreIndexes({'MenuKeybind'})
+SaveManager:SetFolder("NovaHub/DOORSLOBBY")
+SaveManager:BuildConfigSection(Tabs['Settings'])
+end
+if ThemeManager then
+ThemeManager:ApplyToTab(Tabs['Settings'])
+end
+Notify("Successfully Loaded for Game |  DOORS ",4)
+end
